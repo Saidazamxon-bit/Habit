@@ -13,7 +13,7 @@ Odatlar, maqsadlar va shaxsiy intizom uchun iPhone’ga mo‘ljallangan PWA. Int
 
 ## Ikki xil build
 
-- **Lokal (standart, Vercel’dagi):** hisob va server yo‘q, hamma narsa qurilmaning IndexedDB xotirasida, internetsiz ishlaydi. Eslatmalar yo‘q. `cd frontend && npm run build`
+- **Lokal (standart, Vercel’dagi):** hisob va server yo‘q, hamma narsa qurilmaning IndexedDB xotirasida, internetsiz ishlaydi. Eslatmalar .ics fayl orqali telefon taqvimiga qo‘shiladi. `cd frontend && npm run build`
 - **Server bilan:** `VITE_BACKEND=true` — hisob, sinxronlash va push eslatmalar (PHP + MySQL). Quyidagi bo‘limlar shu versiya haqida.
 
 ## Ishlab chiqish

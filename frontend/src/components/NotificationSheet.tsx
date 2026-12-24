@@ -4,10 +4,9 @@ import { api, ApiError } from '../services/api';
 import { disablePush, enablePush, isIOS, usePushStatus } from '../services/push';
 import { useData } from '../services/store';
 import { toast } from '../services/toast';
-import type { Weekday } from '../types';
-import { TimeField } from './pickers';
+import { Reminder } from './ReminderCard';
 import { Sheet } from './Sheet';
-import { Button, Switch, WeekdayPicker } from './ui';
+import { Button, Switch } from './ui';
 
 interface Props {
   open: boolean;
@@ -148,36 +147,6 @@ function Notice({ title, text, children }: { title: string; text: string; childr
       <h3 className="text-[16px] font-semibold">{title}</h3>
       <p className="mt-1.5 text-[14px] leading-relaxed text-sub">{text}</p>
       {children && <div className="mt-4">{children}</div>}
-    </div>
-  );
-}
-
-interface ReminderProps {
-  title: string;
-  text: string;
-  enabled: boolean;
-  time: string;
-  days: Weekday[];
-  onEnabled: (v: boolean) => void;
-  onTime: (v: string) => void;
-  onDays: (v: Weekday[]) => void;
-}
-function Reminder({ title, text, enabled, time, days, onEnabled, onTime, onDays }: ReminderProps) {
-  return (
-    <div className="card px-4">
-      <div className="flex min-h-16 items-center justify-between gap-4">
-        <div>
-          <p className="text-[15px] font-medium">{title}</p>
-          <p className="text-[13px] text-sub">{text}</p>
-        </div>
-        <Switch label={title} checked={enabled} onChange={onEnabled} />
-      </div>
-      {enabled && (
-        <div className="border-t border-line pb-4">
-          <TimeField label="Vaqti" value={time} onChange={onTime} />
-          <WeekdayPicker label={`${title}: kunlar`} value={days} onChange={onDays} />
-        </div>
-      )}
     </div>
   );
 }

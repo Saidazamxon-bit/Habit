@@ -1,4 +1,4 @@
-import { ArrowUpDown, Bell, BellOff, ChevronDown, ListChecks, Plus } from 'lucide-react';
+import { ArrowUpDown, Bell, BellOff, CalendarPlus, ChevronDown, ListChecks, Plus } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { HabitBadge, HabitCard } from '../components/HabitCard';
@@ -8,6 +8,7 @@ import { WeekStrip } from '../components/WeekStrip';
 import { navigate, useRoute } from '../hooks/useRoute';
 import { useNow } from '../hooks/useToday';
 import { BACKEND } from '../services/config';
+import { useCalendar } from '../services/calendar';
 import { newId, saveHabit } from '../services/actions';
 import { usePushStatus } from '../services/push';
 import { useData } from '../services/store';
@@ -27,6 +28,11 @@ export default function TodayPage() {
   const name = useData((d) => d.user.name);
   const remindersOn = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
+  const calendar = useCalendar();
+  const bell = BACKEND ? remindersOn && push === 'on' : calendar.all.length > 0 && calendar.pending.length === 0;
+  // Only for habits the user set a reminder on (or changed later); the general ones wait in the settings.
+  const toAdd = BACKEND ? 0 : calendar.pending.filter((r) => habits.some((h) => h.id === r.id)).length;
+  const toRemove = BACKEND ? 0 : calendar.stale.length;
   const { habitId } = useRoute();
 
   const [selected, setSelected] = useState(today);
@@ -66,18 +72,30 @@ export default function TodayPage() {
           <span className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.18em]">
             <BrandMark size={22} /> HABIT
           </span>
-          {BACKEND && <IconButton
-            icon={remindersOn && push === 'on' ? Bell : BellOff}
+          <IconButton
+            icon={bell ? Bell : BellOff}
             label="Bildirishnomalar"
             className="border border-line bg-card"
             onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')}
-          />}
+          />
         </div>
         <h1 className="mt-4 text-[28px] leading-tight font-bold tracking-tight break-words">
           {greeting(hour)}{name && `, ${name.split(' ')[0]}`}!
         </h1>
         <p className="mt-1 text-[15px] text-sub">Bugun, {formatDay(today)}</p>
       </header>
+
+      {toAdd + toRemove > 0 && (
+        <button type="button" onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} className="card press mb-3 flex w-full items-center gap-3.5 p-4 text-left">
+          <CalendarPlus className="size-6 shrink-0 text-accent-soft" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">{toAdd > 0 ? 'Taqvimga qo‘shish' : 'Taqvimni yangilash'}</span>
+            <span className="block text-[13px] text-sub">
+              {toAdd > 0 ? `${toAdd} ta eslatma hali signal bermaydi` : `${toRemove} ta eski eslatmani taqvimdan o‘chiring`}
+            </span>
+          </span>
+        </button>
+      )}
 
       {habits.length > 0 && (
         <>

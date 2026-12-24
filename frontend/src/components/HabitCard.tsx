@@ -1,6 +1,5 @@
 import { Bell, Check } from 'lucide-react';
 import { memo } from 'react';
-import { BACKEND } from '../services/config';
 import { setCount } from '../services/actions';
 import type { DateKey, Habit, Mark } from '../types';
 import { scheduleLabel } from '../utils/habits';
@@ -33,7 +32,7 @@ export const HabitCard = memo(function HabitCard({ habit, date, mark, weekCount,
   const count = mark?.[0] ?? 0;
   const target = mark?.[1] ?? habit.target;
   const done = count >= target;
-  const reminder = BACKEND && habit.reminder_enabled;
+  const reminder = habit.reminder_enabled;
 
   const details: string[] = [];
   if (target > 1) details.push(`${count} / ${target}`);

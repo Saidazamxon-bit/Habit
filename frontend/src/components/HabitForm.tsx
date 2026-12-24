@@ -157,7 +157,7 @@ function Body({ initial, today, onClose, register }: { initial: Habit | null; to
         <Stepper label="Kunlik maqsad" value={h.target} min={1} max={100} suffix="marta kuniga" onChange={(target) => set({ target })} />
       </div>
 
-      {BACKEND && <div className="card px-4">
+      <div className="card px-4">
         <div className="flex min-h-14 items-center justify-between">
           <span className="text-[15px]">Eslatma</span>
           <Switch label="Eslatma" checked={h.reminder_enabled} onChange={(reminder_enabled) => set({ reminder_enabled })} />
@@ -166,9 +166,10 @@ function Body({ initial, today, onClose, register }: { initial: Habit | null; to
           <div className="border-t border-line pb-4">
             <TimeField label="Vaqti" value={h.reminder_time} onChange={(reminder_time) => set({ reminder_time })} />
             <WeekdayPicker label="Eslatma kunlari" value={h.reminder_weekdays} onChange={(reminder_weekdays) => set({ reminder_weekdays })} />
+            {!BACKEND && <p className="mt-3 text-[13px] leading-relaxed text-sub">Saqlagach, bosh sahifadagi “Taqvimga qo‘shish” ni bosing — signal telefon taqvimidan keladi.</p>}
           </div>
         )}
-      </div>}
+      </div>
       <button type="submit" hidden />
     </form>
   );

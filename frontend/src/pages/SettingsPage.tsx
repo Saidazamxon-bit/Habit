@@ -9,6 +9,7 @@ import { navigate } from '../hooks/useRoute';
 import { setTheme, useTheme, type Theme } from '../hooks/useTheme';
 import { useToday } from '../hooks/useToday';
 import { BACKEND } from '../services/config';
+import { useCalendar } from '../services/calendar';
 import { buildBackup, importBackup, logout, resetData } from '../services/actions';
 import { isStandalone, subscriptionEndpoint, usePushStatus } from '../services/push';
 import { synchronize, useData, useStore } from '../services/store';
@@ -18,6 +19,7 @@ import { version } from '../../package.json';
 import { Lazily } from './TodayPage';
 
 const NotificationSheet = lazy(() => import('../components/NotificationSheet'));
+const CalendarSheet = lazy(() => import('../components/CalendarSheet'));
 const InstallGuide = lazy(() => import('../components/InstallGuide'));
 
 type Open = 'profile' | 'password' | 'timezone' | 'install' | 'import' | 'reset' | 'logout' | 'about' | null;
@@ -26,6 +28,8 @@ export default function SettingsPage({ query }: { query: string }) {
   const user = useData((d) => d.user);
   const enabled = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
+  const calendar = useCalendar();
+  const localValue = calendar.pending.length ? `${calendar.pending.length} ta qo‘shilmagan` : calendar.all.length ? `${calendar.all.length} ta` : 'O‘chirilgan';
   const theme = useTheme();
   const today = useToday();
   const sync = useStore((s) => s.sync);
@@ -34,7 +38,7 @@ export default function SettingsPage({ query }: { query: string }) {
   const close = () => setOpen(null);
   const file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<unknown>(null);
-  const notifications = BACKEND && query.includes('ochish=bildirishnomalar');
+  const notifications = query.includes('ochish=bildirishnomalar');
 
   const readFile = async (f: File | undefined) => {
     if (!f) return;
@@ -65,8 +69,8 @@ export default function SettingsPage({ query }: { query: string }) {
         {BACKEND && <Row icon={KeyRound} label="Parolni o‘zgartirish" onClick={() => setOpen('password')} />}
       </Group>
 
-      <Group title={BACKEND ? 'Bildirishnomalar' : 'Vaqt'}>
-        {BACKEND && <Row icon={Bell} label="Eslatmalar" value={enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />}
+      <Group title="Bildirishnomalar">
+        <Row icon={Bell} label="Eslatmalar" value={!BACKEND ? localValue : enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />
         <Row icon={Clock} label="Vaqt mintaqasi" value={timezoneName(user.timezone)} onClick={() => setOpen('timezone')} />
       </Group>
 
@@ -131,14 +135,14 @@ export default function SettingsPage({ query }: { query: string }) {
       </Sheet>
       <Suspense>
         <Lazily when={notifications}>
-          <NotificationSheet
+          {BACKEND ? <NotificationSheet
             open={notifications}
             onClose={() => navigate('/sozlamalar')}
             onInstall={() => {
               navigate('/sozlamalar');
               setOpen('install');
             }}
-          />
+          /> : <CalendarSheet open={notifications} onClose={() => navigate('/sozlamalar')} />}
         </Lazily>
         <Lazily when={open === 'install'}>
           <InstallGuide open={open === 'install'} onClose={close} />
