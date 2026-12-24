@@ -39,6 +39,7 @@ $router->add('PUT', '/notifications/settings', NotificationController::putSettin
 $router->add('GET', '/push/key', NotificationController::publicKey(...), false);
 $router->add('POST', '/push/subscriptions', NotificationController::subscribe(...));
 $router->add('DELETE', '/push/subscriptions', NotificationController::unsubscribe(...));
+$router->add('GET', '/cron', NotificationController::cron(...), false);
 $router->add('POST', '/push/test', NotificationController::test(...));
 
 return $router;

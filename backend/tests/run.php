@@ -69,6 +69,7 @@ $env = [
     'VAPID_PRIVATE_KEY' => WebPush::b64encode(WebPush::rawPrivate($vapid)),
     'VAPID_SUBJECT' => 'mailto:test@example.uz',
     'APP_ENV' => 'development',
+    'CRON_SECRET' => 'maxfiy',
     'PUSH_TEST_ORIGIN' => 'http://127.0.0.1:8792',
     'MOCK_LOG' => $log,
 ];
@@ -236,6 +237,16 @@ DB::run("UPDATE push_subscriptions SET endpoint = 'http://127.0.0.1:8792/ok/1'")
 check('retried later', $run('2026-12-24 21:03:00') === ['Kun yakunlanmoqda 🌙']);
 $a->call('PUT', '/notifications/settings', ['enabled' => false]);
 check('disabled', $run('2026-12-25 08:00:00') === []);
+
+// HTTP cron
+$cron = static function (string $token): int {
+    $c = curl_init('http://127.0.0.1:8791/api/cron');
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ["Authorization: Bearer $token"]]);
+    curl_exec($c);
+    return curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+};
+check('cron needs secret', $cron('xato') === 404 && $cron('') === 404);
+check('cron runs', $cron('maxfiy') === 200);
 
 // throttling
 $t = new Client();

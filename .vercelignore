@@ -1,0 +1,8 @@
+backend/tests
+backend/.env
+docs
+scripts
+release
+habit-release.zip
+frontend/dist
+node_modules

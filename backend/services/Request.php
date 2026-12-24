@@ -41,7 +41,14 @@ final class Request
                 }
             }
         }
-        return new self($method, rtrim($path, '/') ?: '/', $body, $_SERVER['REMOTE_ADDR'] ?? '');
+        return new self($method, rtrim($path, '/') ?: '/', $body, self::clientIp());
+    }
+
+    private static function clientIp(): string
+    {
+        // On Vercel every request arrives from its proxy, which always sets x-real-ip itself.
+        $ip = getenv('VERCEL') ? ($_SERVER['HTTP_X_REAL_IP'] ?? '') : '';
+        return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : ($_SERVER['REMOTE_ADDR'] ?? '');
     }
 
     public function validator(): Validator

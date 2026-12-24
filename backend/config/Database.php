@@ -19,7 +19,7 @@ final class Database
                 Env::get('DB_PORT', '3306'),
                 Env::get('DB_NAME', 'habit'),
             );
-            self::$pdo = new PDO($dsn, Env::get('DB_USER'), Env::get('DB_PASSWORD'), [
+            self::$pdo = new PDO($dsn, Env::get('DB_USER'), Env::get('DB_PASSWORD'), self::tls() + [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
@@ -28,6 +28,21 @@ final class Database
             self::$pdo->exec("SET time_zone = '+00:00', sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE'");
         }
         return self::$pdo;
+    }
+
+    /** DB_SSL=true: encrypted, certificate-checked connection for a MySQL server reached over the internet. */
+    private static function tls(): array
+    {
+        if (Env::get('DB_SSL') !== 'true') {
+            return [];
+        }
+        $known = ['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'];
+        foreach (array_filter([Env::get('DB_SSL_CA'), ...$known]) as $ca) {
+            if (is_readable($ca)) {
+                return [PDO::MYSQL_ATTR_SSL_CA => $ca, PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true];
+            }
+        }
+        throw new \RuntimeException('DB_SSL: CA certificate file not found; set DB_SSL_CA.');
     }
 
     /** @param array<int|string,mixed> $params */
