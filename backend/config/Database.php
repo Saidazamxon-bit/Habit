@@ -39,7 +39,10 @@ final class Database
         $known = ['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem'];
         foreach (array_filter([Env::get('DB_SSL_CA'), ...$known]) as $ca) {
             if (is_readable($ca)) {
-                return [PDO::MYSQL_ATTR_SSL_CA => $ca, PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true];
+                // PHP 8.4 moved these constants; the old names are deprecated since 8.5.
+                return class_exists(\Pdo\Mysql::class)
+                    ? [\Pdo\Mysql::ATTR_SSL_CA => $ca, \Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT => true]
+                    : [PDO::MYSQL_ATTR_SSL_CA => $ca, PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true];
             }
         }
         throw new \RuntimeException('DB_SSL: CA certificate file not found; set DB_SSL_CA.');
