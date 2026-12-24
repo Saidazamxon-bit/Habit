@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ApiError } from '../services/api';
 import { Button } from './ui';
 import { Sheet } from './Sheet';
 
@@ -27,7 +26,7 @@ export function ConfirmSheet({ open, title, text, confirmLabel, onConfirm, onClo
       await onConfirm();
       onClose();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Xatolik yuz berdi. Qayta urinib ko‘ring.');
+      setError(e instanceof Error && e.message ? e.message : 'Xatolik yuz berdi. Qayta urinib ko‘ring.');
     } finally {
       setBusy(false);
     }

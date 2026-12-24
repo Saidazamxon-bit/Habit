@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useFooterSubmit } from '../hooks/useFooterSubmit';
+import { BACKEND } from '../services/config';
 import { newId, saveHabit } from '../services/actions';
 import { toast } from '../services/toast';
 import type { DateKey, Frequency, Habit } from '../types';
@@ -156,7 +157,7 @@ function Body({ initial, today, onClose, register }: { initial: Habit | null; to
         <Stepper label="Kunlik maqsad" value={h.target} min={1} max={100} suffix="marta kuniga" onChange={(target) => set({ target })} />
       </div>
 
-      <div className="card px-4">
+      {BACKEND && <div className="card px-4">
         <div className="flex min-h-14 items-center justify-between">
           <span className="text-[15px]">Eslatma</span>
           <Switch label="Eslatma" checked={h.reminder_enabled} onChange={(reminder_enabled) => set({ reminder_enabled })} />
@@ -167,7 +168,7 @@ function Body({ initial, today, onClose, register }: { initial: Habit | null; to
             <WeekdayPicker label="Eslatma kunlari" value={h.reminder_weekdays} onChange={(reminder_weekdays) => set({ reminder_weekdays })} />
           </div>
         )}
-      </div>
+      </div>}
       <button type="submit" hidden />
     </form>
   );

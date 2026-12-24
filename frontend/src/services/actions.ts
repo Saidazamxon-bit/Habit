@@ -2,7 +2,9 @@ import type { DateKey, Goal, GoalTask, Habit, NotificationSettings, Snapshot, Us
 import { nowIn } from '../utils/date';
 import { normalizeGoal } from '../utils/goals';
 import { api } from './api';
-import { applySnapshot, discardPending, forgetAccount, getState, mutate, setState, synchronize } from './store';
+import { parseBackup } from '../utils/backup';
+import { BACKEND } from './config';
+import { applySnapshot, discardPending, forgetAccount, getState, mutate, replaceLocal, setState, synchronize } from './store';
 
 const data = () => getState().data!;
 export const newId = () => crypto.randomUUID();
@@ -96,6 +98,7 @@ export function saveNotifications(patch: Partial<NotificationSettings>) {
 }
 
 export async function saveProfile(patch: Partial<User> & { password?: string }) {
+  if (!BACKEND) return replaceLocal({ user: { ...data().user, ...patch } });
   const { user } = await api<{ user: User }>('PUT', '/profile', { ...data().user, ...patch });
   setState({ data: { ...data(), user } });
   void synchronize(true);
@@ -118,12 +121,14 @@ export function buildBackup() {
 }
 
 export async function importBackup(backup: unknown) {
+  if (!BACKEND) return replaceLocal(parseBackup(backup));
   const snapshot = await api<Snapshot>('POST', '/backup', backup);
   await discardPending();
   applySnapshot(snapshot);
 }
 
 export async function resetData() {
+  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [] });
   await api('DELETE', '/data');
   await discardPending();
   await synchronize(true);

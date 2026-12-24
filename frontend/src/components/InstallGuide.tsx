@@ -1,4 +1,5 @@
 import { Share, SquarePlus } from 'lucide-react';
+import { BACKEND } from '../services/config';
 import { isIOS } from '../services/push';
 import { useInstallPrompt } from '../services/pwa';
 import { Sheet } from './Sheet';
@@ -29,7 +30,7 @@ export default function InstallGuide({ open, onClose }: { open: boolean; onClose
     <Sheet open={open} onClose={onClose} title="Ilovani o‘rnatish">
       <p className="text-[15px] leading-relaxed text-sub">
         HABIT Bosh ekranga qo‘shilgach, oddiy ilova kabi ochiladi va oflayn ham ishlaydi.
-        {isIOS && ' iPhone’da bildirishnomalar faqat Bosh ekranga qo‘shilgan ilovada ishlaydi (iOS 16.4 va undan yangi).'}
+        {isIOS && (BACKEND ? ' iPhone’da bildirishnomalar faqat Bosh ekranga qo‘shilgan ilovada ishlaydi (iOS 16.4 va undan yangi).' : ' Safari va Bosh ekrandagi ilova ma’lumotni alohida saqlaydi: odatlarni o‘rnatilgan ilovada kiriting.')}
       </p>
       <ol className="mt-5 space-y-2.5">
         {(isIOS || !prompt ? (isIOS ? IPHONE : OTHER) : []).map((step, i) => (

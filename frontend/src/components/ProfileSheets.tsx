@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { BACKEND } from '../services/config';
 import { saveProfile } from '../services/actions';
 import { api, ApiError } from '../services/api';
 import { useData } from '../services/store';
@@ -54,14 +55,15 @@ function ProfileBody({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState('');
   const emailChanged = email.trim().toLowerCase() !== user.email;
   const { busy, errors, submit } = useSubmit(async () => {
-    await saveProfile({ name, email, ...(emailChanged && { password }) });
+    if (!BACKEND) await saveProfile({ name: name.trim() });
+    else await saveProfile({ name, email, ...(emailChanged && { password }) });
     toast('Profil saqlandi');
     onClose();
   });
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
       <TextField label="Ism" value={name} maxLength={80} autoComplete="name" error={errors.name} onChange={(e) => setName(e.target.value)} />
-      <TextField label="Elektron pochta" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
+      {BACKEND && <TextField label="Elektron pochta" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />}
       {emailChanged && (
         <TextField label="Joriy parol" type="password" autoComplete="current-password" value={password} error={errors.password} onChange={(e) => setPassword(e.target.value)} />
       )}
@@ -118,7 +120,7 @@ export function TimezoneSheet({ open, onClose }: Props) {
   };
   return (
     <Sheet open={open} onClose={onClose} title="Vaqt mintaqasi">
-      <p className="mb-4 text-[14px] text-sub">Kunlar va eslatmalar shu shahar vaqti bo‘yicha hisoblanadi.</p>
+      <p className="mb-4 text-[14px] text-sub">{BACKEND ? 'Kunlar va eslatmalar' : 'Kunlar'} shu shahar vaqti bo‘yicha hisoblanadi.</p>
       <ul className="card divide-y divide-line overflow-hidden" role="radiogroup" aria-label="Vaqt mintaqasi">
         {Object.entries(TIMEZONES).map(([tz, name]) => (
           <li key={tz}>

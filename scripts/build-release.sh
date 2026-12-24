@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Hostingga yuklashga tayyor papka va zip yaratadi:
+# Server (PHP + MySQL) versiyasi. Hostingga yuklashga tayyor papka va zip yaratadi:
 #   release/public_html/    -> hostingdagi public_html ichiga
 #   release/habit-backend/  -> public_html YONIGA (undan tashqariga)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-(cd frontend && npm ci --no-audit --no-fund && npm run build)
+(cd frontend && npm ci --no-audit --no-fund && VITE_BACKEND=true npm run build)
 
 rm -rf release && mkdir -p release/public_html/api release/habit-backend
 cp -R frontend/dist/. release/public_html/

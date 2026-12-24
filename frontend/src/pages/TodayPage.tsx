@@ -7,6 +7,7 @@ import { EmptyState, IconButton } from '../components/ui';
 import { WeekStrip } from '../components/WeekStrip';
 import { navigate, useRoute } from '../hooks/useRoute';
 import { useNow } from '../hooks/useToday';
+import { BACKEND } from '../services/config';
 import { newId, saveHabit } from '../services/actions';
 import { usePushStatus } from '../services/push';
 import { useData } from '../services/store';
@@ -65,15 +66,15 @@ export default function TodayPage() {
           <span className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.18em]">
             <BrandMark size={22} /> HABIT
           </span>
-          <IconButton
+          {BACKEND && <IconButton
             icon={remindersOn && push === 'on' ? Bell : BellOff}
             label="Bildirishnomalar"
             className="border border-line bg-card"
             onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')}
-          />
+          />}
         </div>
         <h1 className="mt-4 text-[28px] leading-tight font-bold tracking-tight break-words">
-          {greeting(hour)}, {name.split(' ')[0]}!
+          {greeting(hour)}{name && `, ${name.split(' ')[0]}`}!
         </h1>
         <p className="mt-1 text-[15px] text-sub">Bugun, {formatDay(today)}</p>
       </header>

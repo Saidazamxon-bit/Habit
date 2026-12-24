@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Completions, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
 import { api, ApiError } from './api';
 import { kvDelete, kvGet, kvSet, outboxAdd, outboxDelete, outboxList, type QueuedOp } from './db';
+import { BACKEND } from './config';
 import { toast } from './toast';
 
 /*
@@ -62,7 +63,61 @@ function saveCache() {
 function flushCache() {
   clearTimeout(saveTimer);
   saveTimer = undefined;
-  if (userId !== null && state.data) kvSet(cacheKey(), state.data).catch(() => {});
+  if (userId === null || !state.data) return;
+  kvSet(cacheKey(), state.data).then(
+    () => otherTabs?.postMessage('saved'),
+    () => {
+      // With a server this is only a cache; on its own it is the user's only copy.
+      if (!BACKEND) toast('Qurilma xotirasiga saqlab bo‘lmadi. Bo‘sh joyni tekshiring.', 'error');
+    },
+  );
+}
+
+// ---------- local mode ----------
+
+const LOCAL_ID = 0;
+const otherTabs = !BACKEND && 'BroadcastChannel' in window ? new BroadcastChannel('habit-data') : null;
+
+function emptyData(): Data {
+  return {
+    user: { id: LOCAL_ID, name: '', email: '', timezone: 'Asia/Tashkent' },
+    habits: [],
+    completions: {},
+    goals: [],
+    notifications: {
+      enabled: false, habits_enabled: true,
+      morning_enabled: true, morning_time: '08:00', morning_weekdays: [1, 2, 3, 4, 5, 6, 7],
+      evening_enabled: true, evening_time: '21:00', evening_weekdays: [1, 2, 3, 4, 5, 6, 7],
+    },
+  };
+}
+
+async function openLocal() {
+  try {
+    const saved = await kvGet<Data>(`data:${LOCAL_ID}`);
+    userId = LOCAL_ID;
+    setState({ phase: 'ready', data: saved ?? emptyData(), loadError: null });
+  } catch {
+    // Never start empty after a failed read: the next save would overwrite the real data.
+    setState({ phase: 'ready', data: null, loadError: 'Qurilma xotirasini o‘qib bo‘lmadi. Ilovani yopib, qayta oching.' });
+  }
+}
+
+function bootLocal() {
+  void openLocal();
+  // Ask the browser not to clear the data when the phone runs low on space.
+  void navigator.storage?.persist?.().catch(() => {});
+  otherTabs?.addEventListener('message', () => void openLocal());
+  window.addEventListener('pagehide', flushCache);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && saveTimer !== undefined) flushCache();
+  });
+}
+
+/** Replaces habits, history and goals (restore, reset). */
+export function replaceLocal(patch: Partial<Data>) {
+  setState({ data: { ...state.data!, ...patch } });
+  flushCache();
 }
 
 function fromSnapshot(s: Snapshot): Data {
@@ -79,6 +134,12 @@ let writes: Promise<unknown> = Promise.resolve();
 
 export function mutate(patch: Partial<Data>, ...ops: Pick<QueuedOp, 'method' | 'path' | 'body'>[]) {
   if (!state.data || userId === null) return;
+  if (!BACKEND) {
+    setState({ data: { ...state.data, ...patch } });
+    // Written at once, not debounced: a phone may kill the app right after a tap.
+    flushCache();
+    return;
+  }
   const owner = userId;
   revision++;
   setState({ data: { ...state.data, ...patch }, pending: state.pending + ops.length });
@@ -108,6 +169,7 @@ let retryDelay = 2000;
 
 /** Sends queued changes; with download=true also refreshes from the server afterwards. */
 export function synchronize(download = false): Promise<void> {
+  if (!BACKEND) return state.data ? Promise.resolve() : openLocal();
   wantDownload ||= download;
   if (running) {
     again = true;
@@ -219,6 +281,7 @@ export async function discardPending() {
 }
 
 export function boot() {
+  if (!BACKEND) return bootLocal();
   let known: User | null = null;
   try {
     known = JSON.parse(localStorage.getItem(USER_KEY) ?? 'null');

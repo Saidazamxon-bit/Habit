@@ -1,6 +1,0 @@
-{
-  "name": "habit",
-  "private": true,
-  "description": "Faqat Vercel uchun: PHP runtime Node 22 talab qiladi. Ilova frontend/ va backend/ papkalarida.",
-  "engines": { "node": "22.x" }
-}

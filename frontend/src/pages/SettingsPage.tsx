@@ -1,4 +1,4 @@
-import { Bell, Clock, Download, Info, KeyRound, LogOut, RefreshCw, RotateCcw, Smartphone, Upload } from 'lucide-react';
+import { Bell, Clock, Download, Info, KeyRound, LogOut, RefreshCw, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { ConfirmSheet } from '../components/ConfirmSheet';
@@ -8,6 +8,7 @@ import { Group, PageHeader, Row, Segmented } from '../components/ui';
 import { navigate } from '../hooks/useRoute';
 import { setTheme, useTheme, type Theme } from '../hooks/useTheme';
 import { useToday } from '../hooks/useToday';
+import { BACKEND } from '../services/config';
 import { buildBackup, importBackup, logout, resetData } from '../services/actions';
 import { isStandalone, subscriptionEndpoint, usePushStatus } from '../services/push';
 import { synchronize, useData, useStore } from '../services/store';
@@ -33,7 +34,7 @@ export default function SettingsPage({ query }: { query: string }) {
   const close = () => setOpen(null);
   const file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<unknown>(null);
-  const notifications = query.includes('ochish=bildirishnomalar');
+  const notifications = BACKEND && query.includes('ochish=bildirishnomalar');
 
   const readFile = async (f: File | undefined) => {
     if (!f) return;
@@ -55,17 +56,17 @@ export default function SettingsPage({ query }: { query: string }) {
 
       <Group title="Profil">
         <button type="button" onClick={() => setOpen('profile')} className="flex w-full items-center gap-3.5 p-4 text-left active:bg-elevated">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent/15 text-[19px] font-semibold text-accent-soft">{user.name.charAt(0).toUpperCase()}</span>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent/15 text-[19px] font-semibold text-accent-soft">{user.name.charAt(0).toUpperCase() || <UserRound className="size-6" aria-hidden />}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[17px] font-semibold">{user.name}</span>
-            <span className="block truncate text-[14px] text-sub">{user.email}</span>
+            <span className="block truncate text-[17px] font-semibold">{user.name || 'Ismingizni kiriting'}</span>
+            <span className="block truncate text-[14px] text-sub">{BACKEND ? user.email : 'Faqat shu qurilmada saqlanadi'}</span>
           </span>
         </button>
-        <Row icon={KeyRound} label="Parolni o‘zgartirish" onClick={() => setOpen('password')} />
+        {BACKEND && <Row icon={KeyRound} label="Parolni o‘zgartirish" onClick={() => setOpen('password')} />}
       </Group>
 
-      <Group title="Bildirishnomalar">
-        <Row icon={Bell} label="Eslatmalar" value={enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />
+      <Group title={BACKEND ? 'Bildirishnomalar' : 'Vaqt'}>
+        {BACKEND && <Row icon={Bell} label="Eslatmalar" value={enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />}
         <Row icon={Clock} label="Vaqt mintaqasi" value={timezoneName(user.timezone)} onClick={() => setOpen('timezone')} />
       </Group>
 
@@ -84,8 +85,8 @@ export default function SettingsPage({ query }: { query: string }) {
         </div>
       </Group>
 
-      <Group title="Ma’lumotlar">
-        <Row icon={RefreshCw} label="Sinxronlash" value={syncText} onClick={() => void synchronize(true)} />
+      <Group title="Ma’lumotlar" note={BACKEND ? undefined : 'Ma’lumotlar faqat shu qurilmada turadi. Ilova o‘chirilsa yoki telefon almashsa, yo‘qoladi — vaqti-vaqti bilan zaxira nusxa saqlang.'}>
+        {BACKEND && <Row icon={RefreshCw} label="Sinxronlash" value={syncText} onClick={() => void synchronize(true)} />}
         <Row icon={Download} label="Zaxira nusxani saqlash" onClick={() => void exportFile(today)} />
         <Row icon={Upload} label="Zaxiradan tiklash" onClick={() => file.current?.click()} />
         <Row icon={RotateCcw} label="Ma’lumotlarni tozalash" danger onClick={() => setOpen('reset')} />
@@ -106,9 +107,11 @@ export default function SettingsPage({ query }: { query: string }) {
         <Row icon={Info} label="HABIT haqida" value={`Versiya ${version}`} onClick={() => setOpen('about')} />
       </Group>
 
-      <Group>
-        <Row icon={LogOut} label="Hisobdan chiqish" danger onClick={() => setOpen('logout')} />
-      </Group>
+      {BACKEND && (
+        <Group>
+          <Row icon={LogOut} label="Hisobdan chiqish" danger onClick={() => setOpen('logout')} />
+        </Group>
+      )}
 
       <ProfileSheet open={open === 'profile'} onClose={close} />
       <PasswordSheet open={open === 'password'} onClose={close} />
@@ -121,7 +124,7 @@ export default function SettingsPage({ query }: { query: string }) {
           <p className="mt-4 text-[20px] font-bold tracking-[0.16em]">HABIT</p>
           <p className="mt-1 text-[15px] text-sub">Har kuni yaxshiroq.</p>
           <p className="mt-5 text-[15px] leading-relaxed text-sub">
-            Odatlar, maqsadlar va shaxsiy intizom uchun sodda ilova. Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.
+            Odatlar, maqsadlar va shaxsiy intizom uchun sodda ilova. {BACKEND ? 'Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.' : 'Internetsiz ishlaydi, ma’lumotlaringiz qurilmangizdan chiqmaydi.'}
           </p>
           <p className="mt-5 text-[13px] text-sub">Versiya {version}</p>
         </div>

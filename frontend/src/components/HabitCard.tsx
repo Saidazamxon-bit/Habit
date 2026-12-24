@@ -1,5 +1,6 @@
 import { Bell, Check } from 'lucide-react';
 import { memo } from 'react';
+import { BACKEND } from '../services/config';
 import { setCount } from '../services/actions';
 import type { DateKey, Habit, Mark } from '../types';
 import { scheduleLabel } from '../utils/habits';
@@ -32,11 +33,12 @@ export const HabitCard = memo(function HabitCard({ habit, date, mark, weekCount,
   const count = mark?.[0] ?? 0;
   const target = mark?.[1] ?? habit.target;
   const done = count >= target;
+  const reminder = BACKEND && habit.reminder_enabled;
 
   const details: string[] = [];
   if (target > 1) details.push(`${count} / ${target}`);
   if (weekCount !== undefined) details.push(`Hafta: ${weekCount} / ${habit.weekly_target}`);
-  if (details.length === 0 && !habit.reminder_enabled) details.push(scheduleLabel(habit));
+  if (details.length === 0 && !reminder) details.push(scheduleLabel(habit));
 
   // One tap adds one; a tap on a finished habit takes the last one back.
   const toggle = () => {
@@ -51,7 +53,7 @@ export const HabitCard = memo(function HabitCard({ habit, date, mark, weekCount,
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[16px] font-medium transition-colors ${done ? 'text-sub' : ''}`}>{habit.title}</span>
           <span className="mt-0.5 flex items-center gap-2 text-[13px] text-sub tabular-nums">
-            {habit.reminder_enabled && (
+            {reminder && (
               <span className="flex items-center gap-1">
                 <Bell className="size-3" aria-label="Eslatma" />
                 {habit.reminder_time}

@@ -24,7 +24,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api')) return;
   const key = event.request.mode === 'navigate' ? '/' : event.request;
-  event.respondWith(caches.match(key, { cacheName: CACHE }).then((hit) => hit || fetch(event.request)));
+  // ignoreVary: a host that sends "Vary: Origin" would otherwise make scripts miss the cache when offline
+  event.respondWith(caches.match(key, { cacheName: CACHE, ignoreVary: true }).then((hit) => hit || fetch(event.request)));
 });
 
 self.addEventListener('push', (event) => {

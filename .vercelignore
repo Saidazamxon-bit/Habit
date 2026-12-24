@@ -1,5 +1,4 @@
-backend/tests
-backend/.env
+backend
 docs
 scripts
 release

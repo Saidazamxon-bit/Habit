@@ -1,5 +1,6 @@
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { BACKEND } from '../services/config';
 import { deleteHabit, saveHabit, setCount } from '../services/actions';
 import { useData } from '../services/store';
 import { toast } from '../services/toast';
@@ -39,7 +40,7 @@ function Body({ habit, today, onClose }: { habit: Habit; today: DateKey; onClose
           <h3 className="text-[20px] leading-tight font-semibold break-words">{habit.title}</h3>
           <p className="mt-1 text-[14px] text-sub">
             {habit.is_active ? scheduleLabel(habit) : 'To‘xtatilgan'}
-            {habit.is_active && habit.reminder_enabled && ` · ${habit.reminder_time}`}
+            {BACKEND && habit.is_active && habit.reminder_enabled && ` · ${habit.reminder_time}`}
           </p>
         </div>
       </div>

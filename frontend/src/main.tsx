@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { applyTheme } from './hooks/useTheme';
+import { BACKEND } from './services/config';
 import { refreshPushStatus, resendSubscription } from './services/push';
 import { setupPwa } from './services/pwa';
 import { boot, useStore } from './services/store';
@@ -29,7 +30,7 @@ function PushWatcher() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PushWatcher />
+    {BACKEND && <PushWatcher />}
     <App />
   </StrictMode>,
 );

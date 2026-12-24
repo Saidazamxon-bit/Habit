@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { Component, type ReactNode } from 'react';
 import { Button, EmptyState } from './ui';
 
-/** Last resort: a readable screen instead of a blank one. Data is safe, it lives in IndexedDB and on the server. */
+/** Last resort: a readable screen instead of a blank one. Data is safe in IndexedDB. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
