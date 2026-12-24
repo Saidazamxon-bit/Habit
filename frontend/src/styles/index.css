@@ -1,0 +1,157 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  --bg: #080808;
+  --bg2: #101010;
+  --card: #151515;
+  --elevated: #1b1b1b;
+  --line: #252525;
+  --accent: #8955f6;
+  --accent-soft: #a66bff;
+  --fg: #ffffff;
+  --sub: #929292;
+  --muted: #626262;
+  --success: #39c98a;
+  --danger: #e5646e;
+  /* heatmap: one hue, dark to bright */
+  --heat-0: #1b1b1b;
+  --heat-1: #33244f;
+  --heat-2: #533591;
+  --heat-3: #7147cc;
+  --heat-4: #a66bff;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f5f7;
+  --bg2: #ffffff;
+  --card: #ffffff;
+  --elevated: #f0f0f3;
+  --line: #e4e4e9;
+  --accent: #7a45ea;
+  --accent-soft: #7a45ea;
+  --fg: #111113;
+  --sub: #66666d;
+  --muted: #8a8a92;
+  --success: #17935c;
+  --danger: #cc3d4a;
+  --heat-0: #ebebef;
+  --heat-1: #dccdfb;
+  --heat-2: #bb9bf6;
+  --heat-3: #9a6cf0;
+  --heat-4: #7238e4;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-elevated: var(--elevated);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-fg: var(--fg);
+  --color-sub: var(--sub);
+  --color-muted: var(--muted);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-card: 20px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+    scrollbar-gutter: auto;
+  }
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  html[data-sheet] body {
+    overflow: hidden;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  /* 16px is the smallest size at which iOS does not zoom into a focused field */
+  input,
+  textarea {
+    font-size: 16px;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 2px;
+  }
+}
+
+@utility card {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+@utility press {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* Fixed layers line up with the centred phone-width column on large screens. */
+@utility column {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 480px;
+}
+
+@keyframes shimmer {
+  50% {
+    opacity: 0.45;
+  }
+}
+@utility skeleton {
+  border-radius: 20px;
+  background: var(--elevated);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The installed iPhone app always draws white status-bar text, so this strip stays dark in light mode too. */
+.status-bar {
+  background: var(--bg);
+}
+@media (display-mode: standalone) {
+  :root[data-theme='light'] .status-bar {
+    background: #080808;
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+habit-release.zip
+.env
+*.log
+.DS_Store
