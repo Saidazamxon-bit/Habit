@@ -12,6 +12,14 @@ it('restores a valid file', () => {
   expect(b.completions).toEqual({ h1: { '2026-12-02': [1, 1] } });
   expect(b.goals[0]).toMatchObject({ progress: 100, status: 'completed' });
 });
+it('restores finance and accepts older files without it', () => {
+  const finance = {
+    transactions: [{ id: 'a', type: 'income', amount: 500, category: 'salary', note: '', date: '2026-12-01' }],
+    savings: [{ id: 's', title: 'Uy', target: 0, deadline: null, moves: [{ id: 'm', date: '2026-12-02', amount: 100 }] }],
+  };
+  expect(parseBackup(file({ finance })).finance).toEqual(finance);
+  expect(parseBackup(file())).not.toHaveProperty('finance');
+});
 it.each([
   ['not an object', null],
   ['another app', file({ app: 'X' })],
@@ -19,5 +27,7 @@ it.each([
   ['bad weekday', file({ habits: [{ ...habit, weekdays: [9] }] })],
   ['empty title', file({ habits: [{ ...habit, title: ' ' }] })],
   ['duplicate ids', file({ habits: [habit, habit] })],
+  ['bad amount', file({ finance: { transactions: [{ id: 'a', type: 'income', amount: 1.5, category: 'salary', date: '2026-12-01' }] } })],
+  ['category of the other type', file({ finance: { transactions: [{ id: 'a', type: 'income', amount: 1, category: 'food', date: '2026-12-01' }] } })],
   ['bad category', file({ goals: [{ ...goal, category: 'x' }] })],
 ])('rejects %s', (_, input) => expect(() => parseBackup(input)).toThrow('Zaxira fayli'));

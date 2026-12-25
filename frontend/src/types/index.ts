@@ -69,6 +69,35 @@ export interface Goal {
   tasks: GoalTask[];
 }
 
+export type TransactionType = 'income' | 'expense';
+/** Amounts are whole so‘m and always positive; the type gives the direction. */
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  category: string;
+  note: string;
+  date: DateKey;
+}
+/** Positive = put aside, negative = taken back to the balance. */
+export interface SavingMove {
+  id: string;
+  date: DateKey;
+  amount: number;
+}
+export interface Saving {
+  id: string;
+  title: string;
+  /** 0 = no target */
+  target: number;
+  deadline: DateKey | null;
+  moves: SavingMove[];
+}
+export interface Finance {
+  transactions: Transaction[];
+  savings: Saving[];
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   habits_enabled: boolean;

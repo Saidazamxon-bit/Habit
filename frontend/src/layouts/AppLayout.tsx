@@ -1,13 +1,15 @@
 import * as m from 'framer-motion/m';
-import { ChartNoAxesColumn, CloudOff, ListChecks, Settings, Target, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesColumn, CloudOff, ListChecks, Settings, Target, Wallet, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { navigate, type Tab } from '../hooks/useRoute';
+import { BACKEND } from '../services/config';
 import { useStore } from '../services/store';
 
 const TABS: { to: Tab; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Bugun', icon: ListChecks },
   { to: '/statistika', label: 'Statistika', icon: ChartNoAxesColumn },
   { to: '/maqsadlar', label: 'Maqsadlar', icon: Target },
+  ...(BACKEND ? [] : [{ to: '/moliya' as const, label: 'Moliya', icon: Wallet }]),
   { to: '/sozlamalar', label: 'Sozlamalar', icon: Settings },
 ];
 
@@ -29,7 +31,7 @@ export function AppLayout({ tab, children }: { tab: Tab; children: ReactNode }) 
       </main>
       {/* The floating glass tab bar of current iPhones: a capsule just above the home indicator. */}
       <nav aria-label="Asosiy bo‘limlar" className="tab-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-8" style={{ paddingBottom: 'max(env(safe-area-inset-bottom) - 12px, 12px)' }}>
-        <div className="column px-5">
+        <div className="column px-3 min-[360px]:px-4">
           <div className="tab-bar pointer-events-auto flex rounded-full p-1">
             {TABS.map(({ to, label, icon: Icon }) => {
               const active = to === tab;

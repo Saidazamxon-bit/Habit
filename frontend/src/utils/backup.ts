@@ -1,5 +1,6 @@
-import type { Completions, DateKey, Goal, GoalCategory, Habit, PastSchedule } from '../types';
+import type { Completions, DateKey, Finance, Goal, GoalCategory, Habit, PastSchedule, TransactionType } from '../types';
 import { ALL_DAYS } from './date';
+import { MAX_AMOUNT, TX_CATEGORIES } from './finance';
 import { CATEGORIES, normalizeGoal } from './goals';
 
 /*
@@ -11,6 +12,8 @@ export interface BackupData {
   habits: Habit[];
   completions: Completions;
   goals: Goal[];
+  /** missing in files made before this section existed; the current records are then kept */
+  finance?: Finance;
 }
 
 class BadBackup extends Error {}
@@ -90,6 +93,31 @@ function goal(v: unknown): Goal {
   });
 }
 
+const unique = <T extends { id: string }>(list: T[]): T[] => (new Set(list.map((x) => x.id)).size === list.length ? list : bad());
+
+function finance(v: unknown): Finance {
+  const f = row(v);
+  return {
+    transactions: unique(
+      rows(f.transactions, 100_000).map((x) => {
+        const t = row(x);
+        const type = oneOf<TransactionType>(t.type, ['income', 'expense']);
+        return { id: text(t.id, 64, true), type, amount: int(t.amount, 1, MAX_AMOUNT), category: oneOf(t.category, Object.keys(TX_CATEGORIES[type])), note: text(t.note, 120), date: date(t.date) };
+      }),
+    ),
+    savings: unique(
+      rows(f.savings, 200).map((x) => {
+        const s = row(x);
+        const moves = unique(rows(s.moves, 20_000).map((y) => {
+          const m = row(y);
+          return { id: text(m.id, 64, true), date: date(m.date), amount: int(m.amount, -MAX_AMOUNT, MAX_AMOUNT) };
+        }));
+        return { id: text(s.id, 64, true), title: text(s.title, 80, true), target: int(s.target, 0, MAX_AMOUNT, 0), deadline: s.deadline == null ? null : date(s.deadline), moves };
+      }),
+    ),
+  };
+}
+
 export function parseBackup(input: unknown): BackupData {
   const b = row(input);
   if (b.app !== 'HABIT' || b.version !== 1) bad();
@@ -102,5 +130,5 @@ export function parseBackup(input: unknown): BackupData {
     const [id, day, count, target] = Array.isArray(c) ? c : bad();
     if (ids.has(id)) (completions[id] ??= {})[date(day)] = [int(count, 1, 100), int(target, 1, 100)];
   }
-  return { habits, completions, goals };
+  return { habits, completions, goals, ...(b.finance !== undefined && { finance: finance(b.finance) }) };
 }

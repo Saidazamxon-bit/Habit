@@ -13,9 +13,11 @@ import { synchronize, useStore } from './services/store';
 
 const loadStats = () => import('./pages/StatsPage');
 const loadGoals = () => import('./pages/GoalsPage');
+const loadFinance = () => import('./pages/FinancePage');
 const loadSettings = () => import('./pages/SettingsPage');
 const StatsPage = lazy(loadStats);
 const GoalsPage = lazy(loadGoals);
+const FinancePage = lazy(loadFinance);
 const SettingsPage = lazy(loadSettings);
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const loadMotion = () => import('./utils/motion').then((x) => x.default);
@@ -43,7 +45,7 @@ function Main() {
   }, [tab]);
   useEffect(() => {
     // Fetch the other tabs once the first screen is calm, so switching is instant.
-    const t = setTimeout(() => void Promise.allSettled([loadStats(), loadGoals(), loadSettings()]), 1200);
+    const t = setTimeout(() => void Promise.allSettled([loadStats(), loadGoals(), loadFinance(), loadSettings()]), 1200);
     return () => clearTimeout(t);
   }, []);
 
@@ -74,6 +76,8 @@ function Page({ tab }: { tab: Tab }) {
       return <StatsPage />;
     case '/maqsadlar':
       return <GoalsPage />;
+    case '/moliya':
+      return <FinancePage />;
     case '/sozlamalar':
       return <SettingsPage query={location.search} />;
     default:

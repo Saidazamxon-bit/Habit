@@ -102,22 +102,23 @@ interface DateFieldProps {
   value: DateKey | null;
   today: DateKey;
   min?: DateKey;
+  max?: DateKey;
   onChange: (v: DateKey | null) => void;
   clearable?: boolean;
 }
-export function DateField({ label, value, today, min, onChange, clearable }: DateFieldProps) {
+export function DateField({ label, value, today, min, max, onChange, clearable }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(monthOf(value ?? today));
   return (
     <Expandable label={label} value={value ? formatFull(value) : 'Belgilanmagan'} open={open} onToggle={() => setOpen(!open)}>
       <div className="pb-3">
-        <MonthNav month={month} onChange={setMonth} min={min && monthOf(min)} />
+        <MonthNav month={month} onChange={setMonth} min={min && monthOf(min)} max={max && monthOf(max)} />
         <MonthGrid
           month={month}
           renderDay={(d) => (
             <button
               type="button"
-              disabled={!!min && d < min}
+              disabled={(!!min && d < min) || (!!max && d > max)}
               aria-pressed={d === value}
               aria-label={formatFull(d)}
               onClick={() => {

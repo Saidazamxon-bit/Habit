@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "rewrites": [
     {
-      "source": "/(statistika|maqsadlar|sozlamalar)",
+      "source": "/(statistika|maqsadlar|moliya|sozlamalar)",
       "destination": "/index.html"
     }
   ],

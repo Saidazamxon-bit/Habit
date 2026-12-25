@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { Completions, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
+import type { Completions, Finance, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
+import { EMPTY_FINANCE } from '../utils/finance';
 import { api, ApiError } from './api';
 import { kvDelete, kvGet, kvSet, outboxAdd, outboxDelete, outboxList, type QueuedOp } from './db';
 import { BACKEND } from './config';
@@ -18,6 +19,8 @@ export interface Data {
   habits: Habit[];
   completions: Completions;
   goals: Goal[];
+  /** local version only; the PHP API does not store it */
+  finance: Finance;
   notifications: NotificationSettings;
 }
 
@@ -84,6 +87,7 @@ function emptyData(): Data {
     habits: [],
     completions: {},
     goals: [],
+    finance: EMPTY_FINANCE,
     notifications: {
       enabled: false, habits_enabled: true,
       morning_enabled: true, morning_time: '08:00', morning_weekdays: [1, 2, 3, 4, 5, 6, 7],
@@ -96,7 +100,7 @@ async function openLocal() {
   try {
     const saved = await kvGet<Data>(`data:${LOCAL_ID}`);
     userId = LOCAL_ID;
-    setState({ phase: 'ready', data: saved ?? emptyData(), loadError: null });
+    setState({ phase: 'ready', data: { ...emptyData(), ...saved }, loadError: null });
   } catch {
     // Never start empty after a failed read: the next save would overwrite the real data.
     setState({ phase: 'ready', data: null, loadError: 'Qurilma xotirasini o‘qib bo‘lmadi. Ilovani yopib, qayta oching.' });
@@ -114,7 +118,7 @@ function bootLocal() {
   });
 }
 
-/** Replaces habits, history and goals (restore, reset). */
+/** Replaces habits, history, goals and finance (restore, reset). */
 export function replaceLocal(patch: Partial<Data>) {
   setState({ data: { ...state.data!, ...patch } });
   flushCache();
@@ -123,7 +127,7 @@ export function replaceLocal(patch: Partial<Data>) {
 function fromSnapshot(s: Snapshot): Data {
   const completions: Completions = {};
   for (const [id, date, count, target] of s.completions) (completions[id] ??= {})[date] = [count, target];
-  return { user: s.user, habits: s.habits, completions, goals: s.goals, notifications: s.notifications };
+  return { user: s.user, habits: s.habits, completions, goals: s.goals, finance: EMPTY_FINANCE, notifications: s.notifications };
 }
 
 // ---------- changes ----------

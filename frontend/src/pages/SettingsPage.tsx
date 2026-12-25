@@ -128,7 +128,7 @@ export default function SettingsPage({ query }: { query: string }) {
           <p className="mt-4 text-[20px] font-bold tracking-[0.16em]">HABIT</p>
           <p className="mt-1 text-[15px] text-sub">Har kuni yaxshiroq.</p>
           <p className="mt-5 text-[15px] leading-relaxed text-sub">
-            Odatlar, maqsadlar va shaxsiy intizom uchun sodda ilova. {BACKEND ? 'Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.' : 'Internetsiz ishlaydi, ma’lumotlaringiz qurilmangizdan chiqmaydi.'}
+            {BACKEND ? 'Odatlar, maqsadlar' : 'Odatlar, maqsadlar, moliya'} va shaxsiy intizom uchun sodda ilova. {BACKEND ? 'Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.' : 'Internetsiz ishlaydi, ma’lumotlaringiz qurilmangizdan chiqmaydi.'}
           </p>
           <p className="mt-5 text-[13px] text-sub">Versiya {version}</p>
         </div>
@@ -152,7 +152,7 @@ export default function SettingsPage({ query }: { query: string }) {
         open={open === 'import'}
         onClose={close}
         title="Zaxiradan tiklansinmi?"
-        text="Hozirgi barcha odat va maqsadlar zaxira nusxadagilari bilan almashtiriladi."
+        text="Hozirgi barcha ma’lumotlar zaxira nusxadagilari bilan almashtiriladi."
         confirmLabel="Tiklash"
         onConfirm={async () => {
           await importBackup(backup);
@@ -163,7 +163,7 @@ export default function SettingsPage({ query }: { query: string }) {
         open={open === 'reset'}
         onClose={close}
         title="Ma’lumotlar tozalansinmi?"
-        text="Barcha odatlar, tarix va maqsadlar butunlay o‘chiriladi. Buni ortga qaytarib bo‘lmaydi — avval zaxira nusxa saqlab oling."
+        text="Barcha odatlar, tarix, maqsadlar va moliya yozuvlari butunlay o‘chiriladi. Buni ortga qaytarib bo‘lmaydi — avval zaxira nusxa saqlab oling."
         confirmLabel="Tozalash"
         onConfirm={async () => {
           await resetData();

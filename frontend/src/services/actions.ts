@@ -1,4 +1,5 @@
-import type { DateKey, Goal, GoalTask, Habit, NotificationSettings, Snapshot, User } from '../types';
+import type { DateKey, Goal, GoalTask, Habit, NotificationSettings, Saving, Snapshot, Transaction, User } from '../types';
+import { EMPTY_FINANCE } from '../utils/finance';
 import { nowIn } from '../utils/date';
 import { normalizeGoal } from '../utils/goals';
 import { api } from './api';
@@ -90,6 +91,27 @@ export function deleteTask(goal: Goal, id: string) {
   );
 }
 
+// ---------- finance (local version only) ----------
+
+const put = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
+
+export function saveTransaction(t: Transaction) {
+  const { finance } = data();
+  mutate({ finance: { ...finance, transactions: put(finance.transactions, t) } });
+}
+export function deleteTransaction(id: string) {
+  const { finance } = data();
+  mutate({ finance: { ...finance, transactions: finance.transactions.filter((t) => t.id !== id) } });
+}
+export function saveSaving(s: Saving) {
+  const { finance } = data();
+  mutate({ finance: { ...finance, savings: put(finance.savings, s) } });
+}
+export function deleteSaving(id: string) {
+  const { finance } = data();
+  mutate({ finance: { ...finance, savings: finance.savings.filter((s) => s.id !== id) } });
+}
+
 // ---------- settings ----------
 
 export function saveNotifications(patch: Partial<NotificationSettings>) {
@@ -108,7 +130,7 @@ export async function saveProfile(patch: Partial<User> & { password?: string }) 
 
 /** Built from the local copy, so it also works offline and includes unsent changes. */
 export function buildBackup() {
-  const { habits, completions, goals, notifications } = data();
+  const { habits, completions, goals, finance, notifications } = data();
   return {
     app: 'HABIT',
     version: 1,
@@ -116,6 +138,7 @@ export function buildBackup() {
     habits,
     completions: Object.entries(completions).flatMap(([id, days]) => Object.entries(days).map(([d, m]) => [id, d, ...m])),
     goals,
+    ...(!BACKEND && { finance }),
     notifications,
   };
 }
@@ -128,7 +151,7 @@ export async function importBackup(backup: unknown) {
 }
 
 export async function resetData() {
-  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [] });
+  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [], finance: EMPTY_FINANCE });
   await api('DELETE', '/data');
   await discardPending();
   await synchronize(true);

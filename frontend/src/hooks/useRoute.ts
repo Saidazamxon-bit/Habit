@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-export type Tab = '/' | '/statistika' | '/maqsadlar' | '/sozlamalar';
-const TABS: Tab[] = ['/', '/statistika', '/maqsadlar', '/sozlamalar'];
+import { BACKEND } from '../services/config';
+
+export type Tab = '/' | '/statistika' | '/maqsadlar' | '/moliya' | '/sozlamalar';
+/** Finance has no server part yet, so the version with an account leaves it out. */
+const TABS: Tab[] = ['/', '/statistika', '/maqsadlar', ...(BACKEND ? [] : ['/moliya' as const]), '/sozlamalar'];
 const CHANGED = 'habit:route';
 
 /** Tabs replace each other, as in a native tab bar, so there is no web-like history to get lost in. */
