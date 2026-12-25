@@ -174,7 +174,6 @@
     inset 0 -1px 1px rgb(var(--rim) / 0.14),
     inset 0 0 14px rgb(var(--rim) / 0.05),
     0 8px 28px rgb(0 0 0 / 0.32);
-  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 :root[data-theme='light'] .tab-bar {
   --glass: 255 255 255;
@@ -186,34 +185,17 @@
     inset 0 -1px 1px rgb(255 255 255 / 0.8),
     0 8px 28px rgb(0 0 0 / 0.13);
 }
-.tab-bar[data-pressed] {
-  transform: scale(1.025);
-}
 .tab-lens {
   position: absolute;
   inset-block: 0;
   left: 0;
   width: calc(100% / var(--tabs));
-  transform: translateX(calc(var(--at) * 100%));
+  /* its own layer: moving it does not repaint the glass underneath */
+  will-change: transform;
   transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 .tab-bar[data-drag] .tab-lens {
-  transition-duration: 0.09s;
-  transition-timing-function: ease-out;
-}
-.tab-lens::before {
-  /* swells while touched; separate from the wobble below so the two do not fight */
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: radial-gradient(circle at 50% 0%, rgb(var(--rim) / 0.2), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.tab-bar[data-pressed] .tab-lens::before {
-  opacity: 1;
-  transform: scale(1.1, 1.14);
+  transition: none;
 }
 .tab-lens-glass {
   position: absolute;
@@ -224,7 +206,8 @@
     inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
     inset 0 1px 1px rgb(255 255 255 / 0.38),
     inset 0 -1px 1px rgb(255 255 255 / 0.12);
-  animation: tab-wobble 0.5s ease-out;
+  will-change: transform;
+  transition: transform 0.45s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 :root[data-theme='light'] .tab-lens-glass {
   background: rgb(0 0 0 / 0.07);
@@ -232,16 +215,11 @@
     inset 0 0 0 0.5px rgb(0 0 0 / 0.05),
     inset 0 1px 1px rgb(255 255 255 / 0.9);
 }
-@keyframes tab-wobble {
-  25% {
-    transform: scale(1.2, 0.88);
-  }
-  55% {
-    transform: scale(0.95, 1.05);
-  }
-  80% {
-    transform: scale(1.02, 0.99);
-  }
+.tab-bar[data-pressed] .tab-lens-glass {
+  transform: scale(1.08);
+}
+.tab-bar[data-drag] .tab-lens-glass {
+  transition: none;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .tab-bar {
