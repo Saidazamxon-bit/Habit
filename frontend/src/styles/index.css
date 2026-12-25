@@ -156,29 +156,98 @@
   }
 }
 
-/* Tab bar glass. Nearly opaque where blur is missing or the user asked for less transparency. */
+/*
+ * Liquid-glass tab bar: clear glass, bright rim, and a lens that follows the finger.
+ * Nearly opaque where blur is missing or the user asked for less transparency.
+ */
 .tab-bar {
-  --glass: 21 21 21;
-  border: 1px solid rgb(255 255 255 / 0.1);
+  --glass: 24 24 26;
+  --clear: 0.38;
+  --rim: 255 255 255;
+  --tab-idle: #c4c4c9;
+  position: relative;
+  touch-action: none;
   background: rgb(var(--glass) / 0.96);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
-}
-.tab-pill {
-  background: rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(var(--rim) / 0.16),
+    inset 0 1px 1px rgb(var(--rim) / 0.34),
+    inset 0 -1px 1px rgb(var(--rim) / 0.14),
+    inset 0 0 14px rgb(var(--rim) / 0.05),
+    0 8px 28px rgb(0 0 0 / 0.32);
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 :root[data-theme='light'] .tab-bar {
   --glass: 255 255 255;
-  border-color: rgb(0 0 0 / 0.06);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+  --clear: 0.45;
+  --tab-idle: #4d4d54;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.07),
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px rgb(255 255 255 / 0.8),
+    0 8px 28px rgb(0 0 0 / 0.13);
 }
-:root[data-theme='light'] .tab-pill {
-  background: rgb(0 0 0 / 0.06);
+.tab-bar[data-pressed] {
+  transform: scale(1.025);
+}
+.tab-lens {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(100% / var(--tabs));
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.tab-bar[data-drag] .tab-lens {
+  transition-duration: 0.09s;
+  transition-timing-function: ease-out;
+}
+.tab-lens::before {
+  /* swells while touched; separate from the wobble below so the two do not fight */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 0%, rgb(var(--rim) / 0.2), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.tab-bar[data-pressed] .tab-lens::before {
+  opacity: 1;
+  transform: scale(1.1, 1.14);
+}
+.tab-lens-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.07));
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+    inset 0 1px 1px rgb(255 255 255 / 0.38),
+    inset 0 -1px 1px rgb(255 255 255 / 0.12);
+  animation: tab-wobble 0.5s ease-out;
+}
+:root[data-theme='light'] .tab-lens-glass {
+  background: rgb(0 0 0 / 0.07);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.05),
+    inset 0 1px 1px rgb(255 255 255 / 0.9);
+}
+@keyframes tab-wobble {
+  25% {
+    transform: scale(1.2, 0.88);
+  }
+  55% {
+    transform: scale(0.95, 1.05);
+  }
+  80% {
+    transform: scale(1.02, 0.99);
+  }
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .tab-bar {
-    background: rgb(var(--glass) / 0.72);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    backdrop-filter: blur(22px) saturate(180%);
+    background: rgb(var(--glass) / var(--clear));
+    -webkit-backdrop-filter: blur(9px) saturate(190%);
+    backdrop-filter: blur(9px) saturate(190%);
   }
 }
 /* An override, not a "not" query: browsers that do not know this feature must still get the glass. */
@@ -187,7 +256,7 @@
     background: rgb(var(--glass) / 0.96);
   }
 }
-/* Lets scrolled content fade out behind the bar. */
+/* A light fade only: the glass needs something behind it to show. */
 .tab-fade {
-  background: linear-gradient(to top, var(--bg), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 75%);
 }

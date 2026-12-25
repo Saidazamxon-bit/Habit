@@ -1,9 +1,9 @@
-import * as m from 'framer-motion/m';
 import { ChartNoAxesColumn, CloudOff, ListChecks, Settings, Target, Wallet, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { navigate, type Tab } from '../hooks/useRoute';
+import type { Tab } from '../hooks/useRoute';
 import { BACKEND } from '../services/config';
 import { useStore } from '../services/store';
+import { TabBar } from './TabBar';
 
 const TABS: { to: Tab; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Bugun', icon: ListChecks },
@@ -32,27 +32,7 @@ export function AppLayout({ tab, children }: { tab: Tab; children: ReactNode }) 
       {/* The floating glass tab bar of current iPhones: a capsule just above the home indicator. */}
       <nav aria-label="Asosiy bo‘limlar" className="tab-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-8" style={{ paddingBottom: 'max(env(safe-area-inset-bottom) - 12px, 12px)' }}>
         <div className="column px-3 min-[360px]:px-4">
-          <div className="tab-bar pointer-events-auto flex rounded-full p-1">
-            {TABS.map(({ to, label, icon: Icon }) => {
-              const active = to === tab;
-              return (
-                <button
-                  key={to}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => {
-                    if (active) window.scrollTo({ top: 0, behavior: 'smooth' });
-                    navigate(to);
-                  }}
-                  className={`press relative flex h-13.5 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-200 ${active ? 'text-accent-soft' : 'text-sub'}`}
-                >
-                  {active && <m.span layoutId="tab" className="tab-pill absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                  <Icon className="relative size-6" strokeWidth={active ? 2.3 : 1.9} aria-hidden />
-                  <span className="relative text-[10px] font-semibold">{label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <TabBar items={TABS} tab={tab} />
         </div>
       </nav>
     </div>
