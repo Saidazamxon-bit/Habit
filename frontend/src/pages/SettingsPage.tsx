@@ -1,4 +1,4 @@
-import { Bell, Clock, Download, Info, KeyRound, LogOut, RefreshCw, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
+import { Bell, Clock, CloudOff, Download, Info, KeyRound, LogOut, RefreshCw, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { ConfirmSheet } from '../components/ConfirmSheet';
@@ -12,6 +12,7 @@ import { BACKEND } from '../services/config';
 import { useCalendar } from '../services/calendar';
 import { buildBackup, importBackup, logout, resetData } from '../services/actions';
 import { isStandalone, subscriptionEndpoint, usePushStatus } from '../services/push';
+import { useOfflineReady } from '../services/pwa';
 import { synchronize, useData, useStore } from '../services/store';
 import { toast } from '../services/toast';
 import { timezoneName } from '../utils/timezones';
@@ -28,6 +29,7 @@ export default function SettingsPage({ query }: { query: string }) {
   const user = useData((d) => d.user);
   const enabled = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
+  const offlineReady = useOfflineReady();
   const calendar = useCalendar();
   const localValue = calendar.pending.length ? `${calendar.pending.length} ta qo‘shilmagan` : calendar.all.length ? `${calendar.all.length} ta` : 'O‘chirilgan';
   const theme = useTheme();
@@ -107,6 +109,7 @@ export default function SettingsPage({ query }: { query: string }) {
       />
 
       <Group title="Ilova haqida">
+        <Row icon={CloudOff} label="Internetsiz ishlash" value={offlineReady ? 'Tayyor' : 'Tayyorlanmoqda…'} />
         {!isStandalone() && <Row icon={Smartphone} label="Bosh ekranga o‘rnatish" onClick={() => setOpen('install')} />}
         <Row icon={Info} label="HABIT haqida" value={`Versiya ${version}`} onClick={() => setOpen('about')} />
       </Group>

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { navigate } from '../hooks/useRoute';
 import { toast } from './toast';
 
@@ -17,6 +17,20 @@ export const useInstallPrompt = () =>
     },
     () => installEvent,
   );
+
+/** True once every file of the app is stored on the phone; the worker becomes ready only after that. */
+export function useOfflineReady(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    navigator.serviceWorker?.ready
+      .then(() => caches.match('/'))
+      .then((page) => alive && setReady(!!page))
+      .catch(() => {});
+    return () => void (alive = false);
+  }, []);
+  return ready;
+}
 
 export function setupPwa() {
   window.addEventListener('beforeinstallprompt', (e) => {

@@ -2,6 +2,7 @@ import { ArrowUpDown, Bell, BellOff, CalendarPlus, ChevronDown, ListChecks, Plus
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { HabitBadge, HabitCard } from '../components/HabitCard';
+import { InstallCard } from '../components/InstallCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { EmptyState, IconButton } from '../components/ui';
 import { WeekStrip } from '../components/WeekStrip';
@@ -84,6 +85,8 @@ export default function TodayPage() {
         </h1>
         <p className="mt-1 text-[15px] text-sub">Bugun, {formatDay(today)}</p>
       </header>
+
+      <InstallCard />
 
       {toAdd + toRemove > 0 && (
         <button type="button" onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} className="card press mb-3 flex w-full items-center gap-3.5 p-4 text-left">
