@@ -34,21 +34,26 @@ export function setupPwa() {
     if (e.data?.type === 'navigate') navigate(e.data.url);
   });
 
-  const offerUpdate = (worker: ServiceWorker) =>
-    toast('Yangi versiya tayyor.', 'info', {
-      label: 'Yangilash',
-      run: () => {
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-        worker.postMessage('skip-waiting');
-      },
-    }, true);
+  // Taking over from an older version: the page must be reloaded to match. Not on the very first install.
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  }
+  const busy = () => 'sheet' in document.documentElement.dataset;
+  const update = (worker: ServiceWorker) => {
+    const apply = () => worker.postMessage('skip-waiting');
+    // Every change is already saved, so reloading is safe unless a form is open. It is done by
+    // itself right after opening or once the app is left; in between, the user decides.
+    if (!busy() && (performance.now() < 8000 || document.hidden)) return apply();
+    document.addEventListener('visibilitychange', () => document.hidden && !busy() && apply());
+    toast('Yangi versiya tayyor.', 'info', { label: 'Yangilash', run: apply }, true);
+  };
 
   navigator.serviceWorker.register('/sw.js').then((reg) => {
-    if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+    if (reg.waiting && navigator.serviceWorker.controller) update(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;
       worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(worker);
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) update(worker);
       });
     });
     document.addEventListener('visibilitychange', () => {
