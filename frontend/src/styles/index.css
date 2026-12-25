@@ -155,3 +155,39 @@
     background: #080808;
   }
 }
+
+/* Tab bar glass. Nearly opaque where blur is missing or the user asked for less transparency. */
+.tab-bar {
+  --glass: 21 21 21;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(var(--glass) / 0.96);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+}
+.tab-pill {
+  background: rgb(255 255 255 / 0.1);
+}
+:root[data-theme='light'] .tab-bar {
+  --glass: 255 255 255;
+  border-color: rgb(0 0 0 / 0.06);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+}
+:root[data-theme='light'] .tab-pill {
+  background: rgb(0 0 0 / 0.06);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tab-bar {
+    background: rgb(var(--glass) / 0.72);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+  }
+}
+/* An override, not a "not" query: browsers that do not know this feature must still get the glass. */
+@media (prefers-reduced-transparency: reduce) {
+  .tab-bar {
+    background: rgb(var(--glass) / 0.96);
+  }
+}
+/* Lets scrolled content fade out behind the bar. */
+.tab-fade {
+  background: linear-gradient(to top, var(--bg), transparent);
+}

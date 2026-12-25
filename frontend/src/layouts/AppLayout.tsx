@@ -18,7 +18,7 @@ export function AppLayout({ tab, children }: { tab: Tab; children: ReactNode }) 
     <div className="column min-h-dvh sm:border-x sm:border-line">
       {/* keeps the status bar and Dynamic Island readable while content scrolls beneath */}
       <div className="status-bar fixed inset-x-0 top-0 z-30" style={{ height: 'env(safe-area-inset-top)' }} />
-      <main className="px-4 sm:px-5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 14px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 92px)' }}>
+      <main className="px-4 sm:px-5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 14px)', paddingBottom: 'calc(max(env(safe-area-inset-bottom) - 12px, 12px) + 86px)' }}>
         {offline && (
           <p role="status" className="mb-3 flex items-center gap-2.5 rounded-2xl border border-line bg-card px-4 py-2.5 text-[13px] text-sub">
             <CloudOff className="size-4 shrink-0" aria-hidden />
@@ -27,27 +27,30 @@ export function AppLayout({ tab, children }: { tab: Tab; children: ReactNode }) 
         )}
         {children}
       </main>
-      <nav aria-label="Asosiy bo‘limlar" className="fixed inset-x-0 bottom-0 z-40">
-        <div className="column flex border-t border-line bg-bg2 px-2 sm:border-x" style={{ paddingBottom: 'max(env(safe-area-inset-bottom) - 6px, 4px)' }}>
-          {TABS.map(({ to, label, icon: Icon }) => {
-            const active = to === tab;
-            return (
-              <button
-                key={to}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => {
-                  if (active) window.scrollTo({ top: 0, behavior: 'smooth' });
-                  navigate(to);
-                }}
-                className={`press relative flex h-15 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-200 ${active ? 'text-accent-soft' : 'text-sub'}`}
-              >
-                {active && <m.span layoutId="tab" className="absolute top-0 h-0.5 w-8 rounded-full bg-accent" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
-                <Icon className="size-5.5" strokeWidth={active ? 2.3 : 1.9} aria-hidden />
-                <span className="text-[11px] font-medium">{label}</span>
-              </button>
-            );
-          })}
+      {/* The floating glass tab bar of current iPhones: a capsule just above the home indicator. */}
+      <nav aria-label="Asosiy bo‘limlar" className="tab-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 pt-8" style={{ paddingBottom: 'max(env(safe-area-inset-bottom) - 12px, 12px)' }}>
+        <div className="column px-5">
+          <div className="tab-bar pointer-events-auto flex rounded-full p-1">
+            {TABS.map(({ to, label, icon: Icon }) => {
+              const active = to === tab;
+              return (
+                <button
+                  key={to}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => {
+                    if (active) window.scrollTo({ top: 0, behavior: 'smooth' });
+                    navigate(to);
+                  }}
+                  className={`press relative flex h-13.5 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-200 ${active ? 'text-accent-soft' : 'text-sub'}`}
+                >
+                  {active && <m.span layoutId="tab" className="tab-pill absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  <Icon className="relative size-6" strokeWidth={active ? 2.3 : 1.9} aria-hidden />
+                  <span className="relative text-[10px] font-semibold">{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>
