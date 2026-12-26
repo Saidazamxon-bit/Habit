@@ -86,6 +86,8 @@ export async function watchPrayerTimes() {
     if (now !== shown && now) void loadPrayerTimes();
     shown = now;
   });
+  // Also while the app stays open: a new month, and another try after a failure. Asks nothing while the times are fresh.
+  setInterval(() => void loadPrayerTimes(), 5 * 60_000);
   window.addEventListener('online', () => void loadPrayerTimes());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void loadPrayerTimes();

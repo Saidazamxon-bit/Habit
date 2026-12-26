@@ -116,6 +116,8 @@ export function watchReminders() {
     timer = window.setTimeout(quietly, 1200);
   });
   onPrayerTimes(quietly);
+  // Prayer reminders move on with the days; sends only if the list has changed.
+  setInterval(quietly, 30 * 60_000);
   window.addEventListener('online', quietly);
   document.addEventListener('visibilitychange', () => {
     // Leaving right after a change: send now, the timer would be frozen together with the app.
