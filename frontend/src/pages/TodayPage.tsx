@@ -30,9 +30,10 @@ export default function TodayPage() {
   const remindersOn = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
   const calendar = useCalendar();
-  const bell = BACKEND ? remindersOn && push === 'on' : calendar.all.length > 0 && calendar.pending.length === 0;
+  const bell = BACKEND ? remindersOn && push === 'on' : calendar.all.length > 0 && calendar.pending.length + calendar.unconfirmed.length === 0;
   // Only for habits the user set a reminder on (or changed later); the general ones wait in the settings.
   const toAdd = BACKEND ? 0 : calendar.pending.filter((r) => habits.some((h) => h.id === r.id)).length;
+  const unopened = !BACKEND && toAdd === 0 && calendar.unconfirmed.length > 0;
   const toRemove = BACKEND ? 0 : calendar.stale.length;
   const { habitId } = useRoute();
 
@@ -88,13 +89,13 @@ export default function TodayPage() {
 
       <InstallCard />
 
-      {toAdd + toRemove > 0 && (
+      {(toAdd + toRemove > 0 || unopened) && (
         <button type="button" onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} className="card press mb-3 flex w-full items-center gap-3.5 p-4 text-left">
           <CalendarPlus className="size-6 shrink-0 text-accent-soft" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-medium">{toAdd > 0 ? 'Taqvimga qo‘shish' : 'Taqvimni yangilash'}</span>
+            <span className="block text-[15px] font-medium">{unopened ? 'Eslatmalar: oxirgi qadam qoldi' : toAdd > 0 ? 'Taqvimga qo‘shish' : 'Taqvimni yangilash'}</span>
             <span className="block text-[13px] text-sub">
-              {toAdd > 0 ? `${toAdd} ta eslatma hali signal bermaydi` : `${toRemove} ta eski eslatmani taqvimdan o‘chiring`}
+              {unopened ? 'Saqlangan faylni ochib, taqvimga qo‘shing' : toAdd > 0 ? `${toAdd} ta eslatma hali signal bermaydi` : `${toRemove} ta eski eslatmani taqvimdan o‘chiring`}
             </span>
           </span>
         </button>

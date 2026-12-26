@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useToday } from '../hooks/useToday';
-import { remindersOf, signature, toCalendar, type Reminder } from '../utils/calendar';
+import { remindersOf, signature, testReminder, toCalendar, type Reminder } from '../utils/calendar';
 import { isIOS } from './push';
 import { useData } from './store';
 
@@ -13,6 +13,8 @@ interface Sent {
   sig: string;
   title: string;
   time: string;
+  /** the user said the file was opened in the calendar; the app itself cannot see that */
+  added?: boolean;
 }
 const KEY = 'habit-calendar';
 const listeners = new Set<() => void>();
@@ -48,14 +50,28 @@ export function useCalendar() {
     const sent = parse(text);
     const known = new Set(sent.map((s) => s.sig));
     const current = new Set(all.map(signature));
-    return { all, pending: all.filter((r) => !known.has(signature(r))), stale: sent.filter((s) => !current.has(s.sig)) };
+    return { all, pending: all.filter((r) => !known.has(signature(r))), unconfirmed: sent.filter((s) => !s.added && current.has(s.sig)), stale: sent.filter((s) => !current.has(s.sig)) };
   }, [habits, settings, today, text]);
 }
 
 /** Hands the reminders to the phone. False when the user closed the share sheet. */
 export async function sendToCalendar(list: Reminder[]): Promise<boolean> {
+  if (!(await handOver(list, 'habit-eslatmalar.ics'))) return false;
+  const added = list.map((r) => ({ sig: signature(r), title: r.title, time: r.time }));
+  const sigs = new Set(added.map((s) => s.sig));
+  save([...parse(raw()).filter((s) => !sigs.has(s.sig)), ...added]);
+  return true;
+}
+
+export function confirmAdded() {
+  save(parse(raw()).map((s) => ({ ...s, added: true })));
+}
+
+export const sendTest = () => handOver([testReminder()], 'habit-sinov.ics');
+
+async function handOver(list: Reminder[], name: string): Promise<boolean> {
   const body = toCalendar(list);
-  const make = (type: string) => new File([body], 'habit-eslatmalar.ics', { type });
+  const make = (type: string) => new File([body], name, { type });
   // Installed iPhone apps cannot open or download calendar files, only share them.
   const file = isIOS ? [make('text/calendar'), make('text/plain')].find((f) => navigator.canShare?.({ files: [f] })) : undefined;
   if (file) {
@@ -69,13 +85,10 @@ export async function sendToCalendar(list: Reminder[]): Promise<boolean> {
     const url = URL.createObjectURL(make('text/calendar'));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'habit-eslatmalar.ics';
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
-  const added = list.map((r) => ({ sig: signature(r), title: r.title, time: r.time }));
-  const sigs = new Set(added.map((s) => s.sig));
-  save([...parse(raw()).filter((s) => !sigs.has(s.sig)), ...added]);
   return true;
 }
 

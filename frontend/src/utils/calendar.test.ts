@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { NotificationSettings } from '../types';
-import { remindersOf, signature, toCalendar } from './calendar';
+import { remindersOf, signature, testReminder, toCalendar } from './calendar';
 import { blankHabit } from './habits';
 
 const today = '2026-12-24'; // Thursday
@@ -38,6 +38,11 @@ it('folds long lines without splitting characters', () => {
   const ics = toCalendar(remindersOf([{ ...habit, title }], off, today));
   for (const line of ics.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
   expect(ics.replaceAll('\r\n ', '')).toContain(`SUMMARY:HABIT: ${title}\r\n`);
+});
+it('makes a single test alarm, also across midnight', () => {
+  const ics = toCalendar([testReminder(new Date(2026, 11, 31, 23, 57))]);
+  expect(ics).toContain('DTSTART:20270101T000200');
+  expect(ics).not.toContain('RRULE');
 });
 it('notices a changed time', () => {
   const [a] = remindersOf([habit], off, today);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { saveNotifications } from '../services/actions';
-import { forgetStale, sendToCalendar, useCalendar } from '../services/calendar';
+import { confirmAdded, forgetStale, sendTest, sendToCalendar, useCalendar } from '../services/calendar';
 import { isIOS } from '../services/push';
 import { useData } from '../services/store';
 import { toast } from '../services/toast';
@@ -19,20 +19,22 @@ export default function CalendarSheet({ open, onClose }: { open: boolean; onClos
 }
 
 const STEPS = isIOS
-  ? ['Ochilgan oynada “Fayllarga saqlash” ni tanlang.', '“Fayllar” ilovasida habit-eslatmalar faylini oching.', '“Hammasini qo‘shish” ni bosing.']
-  : ['Yuklab olingan habit-eslatmalar faylini oching.', 'Taqvim ilovasini tanlang va saqlang.'];
+  ? ['“Fayllarga saqlash” (Save to Files) ni tanlang va saqlang.', '“Fayllar” (Files) ilovasida saqlangan faylni bosib oching.', '“Hammasini qo‘shish” (Add All) ni bosing.']
+  : ['Yuklab olingan faylni oching.', 'Taqvim ilovasini tanlang va saqlang.'];
 
 function Body() {
   const s = useData((d) => d.notifications);
   const habits = useData((d) => d.habits);
-  const { all, pending, stale } = useCalendar();
+  const { all, pending, unconfirmed, stale } = useCalendar();
   const [busy, setBusy] = useState(false);
   const withReminder = habits.filter((h) => h.is_active && h.reminder_enabled).length;
 
-  const send = async (list: CalendarReminder[]) => {
+  const waiting = pending.length === 0 && unconfirmed.length > 0;
+
+  const send = async (list: CalendarReminder[] | 'test') => {
     setBusy(true);
     try {
-      if (await sendToCalendar(list)) toast('Fayl tayyor. Endi uni taqvimda oching.');
+      if (await (list === 'test' ? sendTest() : sendToCalendar(list))) toast('Endi faylni ochib, taqvimga qo‘shing.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Xatolik yuz berdi.', 'error');
     } finally {
@@ -43,9 +45,9 @@ function Body() {
   return (
     <div className="space-y-4">
       <div className="card p-5">
-        <h3 className="text-[16px] font-semibold">{pending.length ? `${pending.length} ta eslatma taqvimga qo‘shilmagan` : all.length ? 'Eslatmalar taqvimga yuborilgan' : 'Eslatma yo‘q'}</h3>
+        <h3 className="text-[16px] font-semibold">{pending.length ? `${pending.length} ta eslatma taqvimga qo‘shilmagan` : waiting ? 'Oxirgi qadam qoldi' : all.length ? 'Eslatmalar taqvimda' : 'Eslatma yo‘q'}</h3>
         <p className="mt-1.5 text-[14px] leading-relaxed text-sub">
-          Eslatmalar telefoningiz taqvimi orqali keladi: ilova yopiq bo‘lsa ham, internetsiz ham.
+          {waiting ? 'Fayl saqlangan bo‘lsa ham, uni ochib taqvimga qo‘shmaguningizcha signal kelmaydi.' : 'Eslatmalar telefoningiz taqvimi orqali keladi: ilova yopiq bo‘lsa ham, internetsiz ham.'}
         </p>
         {all.length > 0 && (
           <>
@@ -54,7 +56,8 @@ function Body() {
                 <li key={t}>{t}</li>
               ))}
             </ol>
-            <div className="mt-4">
+            <div className="mt-4 space-y-2.5">
+              {waiting && <Button onClick={confirmAdded}>Taqvimga qo‘shdim</Button>}
               {pending.length > 0 ? (
                 <Button busy={busy} onClick={() => void send(pending)}>Taqvimga qo‘shish</Button>
               ) : (
@@ -63,6 +66,17 @@ function Body() {
             </div>
           </>
         )}
+      </div>
+
+      <div className="card p-5">
+        <h3 className="text-[16px] font-semibold">Signal kelishini tekshirish</h3>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-sub">
+          5 daqiqadan keyin bir marta chaladigan sinov signali. Uni ham yuqoridagi qadamlar bilan qo‘shasiz.
+          {isIOS && ' Kelmasa, telefon Sozlamalarida Taqvim (Calendar) uchun bildirishnomalarni yoqing.'}
+        </p>
+        <div className="mt-4">
+          <Button variant="secondary" busy={busy} onClick={() => void send('test')}>Sinov signali</Button>
+        </div>
       </div>
 
       {stale.length > 0 && (

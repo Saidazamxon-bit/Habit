@@ -31,7 +31,7 @@ export default function SettingsPage({ query }: { query: string }) {
   const push = usePushStatus();
   const offlineReady = useOfflineReady();
   const calendar = useCalendar();
-  const localValue = calendar.pending.length ? `${calendar.pending.length} ta qo‘shilmagan` : calendar.all.length ? `${calendar.all.length} ta` : 'O‘chirilgan';
+  const localValue = calendar.pending.length ? `${calendar.pending.length} ta qo‘shilmagan` : calendar.unconfirmed.length ? 'Oxirgi qadam qoldi' : calendar.all.length ? `${calendar.all.length} ta` : 'O‘chirilgan';
   const theme = useTheme();
   const today = useToday();
   const sync = useStore((s) => s.sync);

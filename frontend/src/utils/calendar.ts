@@ -13,6 +13,8 @@ export interface Reminder {
   time: string;
   days: Weekday[];
   start: DateKey;
+  /** rings a single time instead of repeating */
+  once?: boolean;
 }
 
 export function remindersOf(habits: Habit[], s: NotificationSettings, today: DateKey): Reminder[] {
@@ -31,6 +33,14 @@ export function remindersOf(habits: Habit[], s: NotificationSettings, today: Dat
 
 /** Changes whenever the calendar entry would have to change. */
 export const signature = (r: Reminder) => JSON.stringify([r.id, r.title, r.time, [...r.days].sort()]);
+
+/** One alarm a few minutes from now, by the phone's own clock, to see that everything is set up. */
+export function testReminder(now = new Date()): Reminder {
+  const at = new Date(now.getTime() + 5 * 60_000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const start = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  return { id: `sinov-${at.getTime()}`, title: 'Sinov signali', text: 'Eslatmalar ishlayapti.', time: `${pad(at.getHours())}:${pad(at.getMinutes())}`, days: [weekdayOf(start)], start, once: true };
+}
 
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const escape = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
@@ -72,7 +82,7 @@ export function toCalendar(list: Reminder[], now = new Date()): string {
       // no time zone: rings at this time wherever the phone is
       `DTSTART:${compact(first)}T${compact(r.time)}00`,
       'DURATION:PT5M',
-      r.days.length === 7 ? 'RRULE:FREQ=DAILY' : `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+      ...(r.once ? [] : [r.days.length === 7 ? 'RRULE:FREQ=DAILY' : `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`]),
       `SUMMARY:${escape(`HABIT: ${r.title}`)}`,
       `DESCRIPTION:${escape(r.text)}`,
       'TRANSP:TRANSPARENT',
