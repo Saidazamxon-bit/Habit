@@ -1,6 +1,6 @@
 import { createECDH, createHash, randomUUID } from 'node:crypto';
 import { del, get, put } from '@vercel/blob';
-import { Queue } from '@vercel/queue';
+import { QueueClient } from '@vercel/queue';
 import { sendNotification } from 'web-push';
 import { dueAt, MAX_WAIT, nextAt } from './schedule.js';
 
@@ -10,8 +10,9 @@ import { dueAt, MAX_WAIT, nextAt } from './schedule.js';
  * Every change gets a new version, which makes the message that was waiting before harmless.
  */
 
-// Follows production: a message queued before an update is handled by the newest code.
-export const queue = new Queue();
+// A message is delivered to the deployment that sent it, so a waiting chain stays on its version until
+// the phone sends its reminders again (on any change, and at least every 3 days of use).
+export const queue = new QueueClient();
 export const TOPIC = 'eslatma';
 const HOUR = 3_600_000;
 
