@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "(^config.*\.php|^cron\.php|\.md|\.sqlite)$">
+    Require all denied
+</FilesMatch>
