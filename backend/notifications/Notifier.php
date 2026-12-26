@@ -9,10 +9,27 @@ use Habit\Models\PushSubscription;
 final class Notifier
 {
     private const EMOJI = [
-        'book' => '📚', 'dumbbell' => '💪', 'droplets' => '💧', 'sunrise' => '🌅', 'languages' => '🗣️',
-        'footprints' => '🚶', 'moon' => '🌙', 'brain' => '🧠', 'pen' => '✍️', 'code' => '💻', 'apple' => '🍎',
-        'heart' => '❤️', 'wallet' => '💰', 'music' => '🎵', 'bike' => '🚴', 'coffee' => '☕', 'sparkles' => '✨',
-        'phone' => '📵', 'users' => '👥', 'pill' => '💊', 'leaf' => '🌿', 'bed' => '🛏️', 'graduation' => '🎓', 'target' => '🎯',
+        'target' => '🎯', 'star' => '⭐', 'flame' => '🔥', 'trophy' => '🏆', 'medal' => '🏅', 'crown' => '👑',
+        'rocket' => '🚀', 'zap' => '⚡', 'flag' => '🚩', 'mountain' => '⛰️', 'gem' => '💎', 'shield' => '🛡️',
+        'lightbulb' => '💡', 'key' => '🔑', 'dumbbell' => '💪', 'footprints' => '🚶', 'bike' => '🚴', 'waves' => '🏊',
+        'volleyball' => '🏐', 'biceps' => '💪', 'timer' => '⏱️', 'activity' => '📈', 'weight' => '⚖️', 'kayak' => '🛶',
+        'tent' => '⛺', 'droplets' => '💧', 'bed' => '🛏️', 'heart' => '❤️', 'heart-pulse' => '💓', 'pill' => '💊',
+        'stethoscope' => '🩺', 'syringe' => '💉', 'eye' => '👁️', 'ear' => '👂', 'bone' => '🦴', 'thermometer' => '🌡️',
+        'wind' => '🌬️', 'smile' => '😊', 'cigarette-off' => '🚭', 'alarm' => '⏰', 'apple' => '🍎', 'utensils' => '🍽️',
+        'salad' => '🥗', 'carrot' => '🥕', 'banana' => '🍌', 'cherry' => '🍒', 'egg' => '🥚', 'fish' => '🐟', 'milk' => '🥛',
+        'soup' => '🍲', 'wheat' => '🌾', 'chef' => '👨‍🍳', 'coffee' => '☕', 'cup' => '🥤', 'candy-off' => '🍬',
+        'pizza' => '🍕', 'book' => '📚', 'languages' => '🗣️', 'graduation' => '🎓', 'brain' => '🧠', 'pen' => '✍️',
+        'notebook' => '📓', 'library' => '📚', 'calculator' => '🧮', 'flask' => '🧪', 'atom' => '⚛️', 'globe' => '🌍',
+        'puzzle' => '🧩', 'code' => '💻', 'laptop' => '💻', 'briefcase' => '💼', 'presentation' => '📊', 'calendar' => '📅',
+        'list' => '✅', 'clock' => '🕒', 'mail' => '✉️', 'mic' => '🎤', 'sunrise' => '🌅', 'sun' => '☀️', 'sunset' => '🌇',
+        'moon' => '🌙', 'moon-star' => '🌙', 'hand-heart' => '🤲', 'hand-helping' => '🤝', 'candle' => '🌸',
+        'sparkles' => '✨', 'house' => '🏠', 'shower' => '🚿', 'bath' => '🛁', 'brush' => '🧹', 'shirt' => '👕',
+        'washing' => '🧺', 'trash' => '🗑️', 'hammer' => '🔨', 'leaf' => '🌿', 'sprout' => '🌱', 'trees' => '🌳',
+        'flower' => '🌼', 'dog' => '🐶', 'cat' => '🐱', 'car' => '🚗', 'wallet' => '💰', 'piggy' => '🐷', 'coins' => '🪙',
+        'banknote' => '💵', 'card' => '💳', 'trending' => '📈', 'cart' => '🛒', 'users' => '👥', 'baby' => '👶',
+        'message' => '💬', 'call' => '📞', 'gift' => '🎁', 'music' => '🎵', 'headphones' => '🎧', 'guitar' => '🎸',
+        'palette' => '🎨', 'camera' => '📷', 'film' => '🎬', 'gamepad' => '🎮', 'plane' => '✈️', 'map' => '🗺️',
+        'phone' => '📵', 'phone-off' => '📵',
     ];
 
     public function __construct(private readonly WebPush $push)
