@@ -11,7 +11,7 @@ final class Admin
         'services' => ['title' => ['Nomi', 'str'], 'price' => ["Narxi (so'm)", 'int'], 'descr' => ['Tavsifi', 'html'], 'min_qty' => ['Eng kam soni', 'int'], 'max_qty' => ["Eng ko'p soni", 'int'], 'ref' => ['Xizmat ID', 'str'], 'sort' => ['Tartibi', 'int']],
         'methods' => ['title' => ['Nomi', 'str'], 'details' => ["To'lov ma'lumoti", 'html']],
         'providers' => ['title' => ['Nomi', 'str'], 'api_key' => ['API kalit', 'str'], 'config' => ['Sozlama (JSON)', 'json']],
-        'settings' => ['shop_name' => ["Do'kon nomi", 'str'], 'text_start' => ['Start matni', 'html'], 'text_help' => ['Yordam matni', 'html'], 'text_rules' => ['Qoidalar', 'html'], 'support' => ["Yordam @username", 'str'],
+        'settings' => ['text_partner' => ['Hamkorlik matni', 'html'], 'shop_name' => ["Do'kon nomi", 'str'], 'text_start' => ['Start matni', 'html'], 'text_help' => ['Yordam matni', 'html'], 'text_rules' => ['Qoidalar', 'html'], 'support' => ["Yordam @username", 'str'],
             'min_topup' => ["Eng kam to'ldirish", 'int'], 'stars_rate' => ["1 Stars necha so'm (0 = o'chiq)", 'int'], 'ref_percent' => ['Referal foizi', 'pct']],
     ];
 
@@ -45,6 +45,7 @@ final class Admin
             case 'a:edit': self::saveField($uid, $d, $m, $say); return true;
             case 'a:newcat': $id = DB::insert('categories', ['title' => cut($text, 100)]); Bot::state($uid); self::cat($uid, null, $id); return true;
             case 'a:newsrv': $id = DB::insert('services', ['category_id' => $d['c'], 'title' => cut($text, 100)]); Bot::state($uid); self::srv($uid, null, $id); return true;
+            case 'a:pf': self::saveApi($uid, $d, $text); return true;
             case 'a:newmethod': $id = DB::insert('methods', ['title' => cut($text, 100), 'details' => '', 'active' => 0]); Bot::state($uid); self::method($uid, null, $id); return true;
             case 'a:newprov':
                 if (!isset($d['title'])) { Bot::state($uid, 'a:newprov', ['title' => cut($text, 100)]); Tg::send($uid, "🔗 Buyurtma beriladigan API manzilini yuboring:\n<code>https://sayt.uz/api/order</code>"); return true; }
@@ -177,6 +178,61 @@ final class Admin
             case 'prov': self::prov($uid, $mid, $id); break;
             case 'ptest': $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); if ($p) $show(e(Provider::balance($p)), [], "prov:$id"); break;
 
+            case 'psec': self::apiSection($uid, $mid, $id, $a[2] ?? ''); break;
+            case 'pf':
+                [$sec, $f] = explode('.', $a[2] ?? '') + ['', '']; $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]);
+                if (!$p || !isset(self::API[$sec][1][$f])) break;
+                $c = json_decode($p['config'], true); $kind = self::API[$sec][1][$f][1];
+                if (isset(self::CYCLE[$f])) {
+                    $o = self::CYCLE[$f]; $cur = $c[$sec][$f] ?? $o[0]; $c[$sec][$f] = $o[((int)array_search($cur, $o, true) + 1) % count($o)];
+                    self::saveCfg($id, $c); self::apiSection($uid, $mid, $id, $sec); break;
+                }
+                $cur = $sec === 'main' ? ($c[$f] ?? '') : ($c[$sec][$f] ?? '');
+                $txt = is_array($cur) ? ($kind === 'list' ? implode(', ', $cur) : implode("\n", array_map(fn($k, $v) => "$k = " . (is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)), array_keys($cur), $cur))) : (string)$cur;
+                $hint = ['map' => "Har qatorga bittadan: <code>nom = qiymat</code>", 'list' => 'Vergul bilan ajrating', 'path' => "Javobdagi yo'l, masalan <code>data.id</code>", 'url' => "https:// bilan boshlansin", 'num' => 'Son yuboring', 'str' => ''][$kind];
+                $ask('pf', '✍️ <b>' . e(self::API[$sec][1][$f][0]) . "</b>\n\nHozir:\n" . ($txt === '' ? '—' : '<code>' . e($txt) . '</code>') . "\n\n$hint\nBo'shatish uchun <code>-</code> yuboring.\n\nO'zgaruvchilar: <code>" . self::VARS . '</code>', ['p' => $id, 's' => $sec, 'f' => $f], "psec:$id:$sec"); break;
+            case 'pauth': $show("🔑 API kalit qanday yuboriladi?\n\nTanlov barcha so'rovlarga qo'llanadi.", [[self::b('Authorization: Bearer', "psetauth:$id:bearer")], [self::b('X-API-Key sarlavhasi', "psetauth:$id:xkey")], [self::b("So'rov ichida: key", "psetauth:$id:key")], [self::b("So'rov ichida: api_key", "psetauth:$id:api_key")], [self::b("So'rov ichida: token", "psetauth:$id:token")]], "prov:$id"); break;
+            case 'psetauth':
+                $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); $w = $a[2] ?? '';
+                if (!$p || !in_array($w, ['bearer', 'xkey', 'key', 'api_key', 'token'], true)) break;
+                $c = json_decode($p['config'], true);
+                foreach (['order', 'status', 'balance', 'list'] as $s) {
+                    foreach (['headers', 'body'] as $x) $c[$s][$x] = array_filter($c[$s][$x] ?? [], fn($v) => !is_string($v) || !str_contains($v, '{key}'));
+                    if ($w === 'bearer') $c[$s]['headers']['Authorization'] = 'Bearer {key}'; elseif ($w === 'xkey') $c[$s]['headers']['X-API-Key'] = '{key}'; else $c[$s]['body'][$w] = '{key}';
+                }
+                self::saveCfg($id, $c); $toast = 'Saqlandi'; self::prov($uid, $mid, $id); break;
+            case 'pprobe':
+                $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); $sec = $a[2] ?? '';
+                if (!$p || !in_array($sec, ['balance', 'list'], true)) break;
+                [$code, $j] = Provider::probe($p, $sec); $o = [];
+                foreach (array_slice(Provider::paths($j), 0, 40, true) as $k => $v) $o[] = '<code>' . e($k) . '</code> = ' . e($v);
+                $show("🧪 HTTP $code\n\n" . ($o ? "Javobdagi maydonlar:\n" . implode("\n", $o) : "JSON javob kelmadi. Manzil va kalitni tekshiring."), [], "psec:$id:$sec"); break;
+            case 'pcat':
+                $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); $pg = max(0, (int)($a[2] ?? 0)); if (!$p) break;
+                $l = Provider::catalog($p);
+                if (!$l) { $toast = "Katalog olinmadi. «Katalog» bo'limini sozlab, «Sinash»ni bosing"; break; }
+                $l = array_values($l); $have = array_column(DB::all('SELECT ref FROM services WHERE provider_id=?', [$id]), 'ref');
+                $k = []; foreach (array_slice($l, $pg * 10, 10, true) as $i => $it) $k[] = [self::b((in_array($it['id'], $have, true) ? '✅ ' : '➕ ') . cut($it['name'], 35) . ' · ' . money($it['price']), "pimp:$id:$i:" . substr(md5($it['id']), 0, 8))];
+                $nav = []; if ($pg) $nav[] = self::b('⬅️', "pcat:$id:" . ($pg - 1)); if (count($l) > ($pg + 1) * 10) $nav[] = self::b('➡️', "pcat:$id:" . ($pg + 1)); if ($nav) $k[] = $nav;
+                $show("📚 <b>Katalog</b>: " . count($l) . " ta xizmat\n\nQo'shish uchun ustiga bosing. Narx ustama bilan hisoblangan.", [...$k, [self::b("➕ Hammasini qo'shish", "pall:$id")]], "prov:$id"); break;
+            case 'pimp': case 'pall':
+                $q = $a[0] === 'pimp' ? ":{$a[2]}:{$a[3]}" : '';
+                $show("🗂 Qaysi bo'limga?", array_map(fn($c) => [self::b($c['title'], "pgo:$id:{$c['id']}$q")], DB::all('SELECT * FROM categories ORDER BY sort,id')), "pcat:$id:0"); break;
+            case 'pgo':
+                $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); $cat = (int)($a[2] ?? 0);
+                if (!$p || !DB::val('SELECT id FROM categories WHERE id=?', [$cat])) break;
+                $l = Provider::catalog($p) ?? [];
+                if (isset($a[4])) {
+                    $l = array_values(array_filter($l, fn($i) => substr(md5($i['id']), 0, 8) === $a[4]));
+                    if (!$l) { $toast = "Bu xizmat API'da topilmadi"; break; }
+                    self::srv($uid, $mid, Provider::import($p, $l[0], $cat)); break;
+                }
+                foreach (array_slice($l, 0, 500) as $i) Provider::import($p, $i, $cat);
+                $toast = min(500, count($l)) . " ta xizmat qo'shildi. Ular o'chiq turadi: tekshirib yoqing"; self::cat($uid, $mid, $cat); break;
+            case 'psync': $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]); $n = $p ? Provider::sync($p) : null; $toast = $n === null ? 'Katalog olinmadi' : "Yangilandi: $n ta narx o'zgardi"; break;
+            case 'aprice': DB::run('UPDATE services SET auto_price=1-auto_price WHERE id=?', [$id]); self::srv($uid, $mid, $id); break;
+            case 'askphone': DB::set('ask_phone', DB::get('ask_phone') === '1' ? '0' : '1'); self::settings($uid, $mid); break;
+
             case 'methods': $show("💳 <b>To'lov turlari</b>\n\n⭐️ Stars avtomatik ishlaydi: Sozlamalarda kursni kiriting.\nBu yerga karta kabi qo'lda tasdiqlanadigan turlarni qo'shing.", [...array_map(fn($p) => [self::b(($p['active'] ? '🟢 ' : '⚪️ ') . $p['title'], "method:{$p['id']}")], DB::all('SELECT * FROM methods')), [self::b("➕ Qo'shish", 'newmethod')]]); break;
             case 'newmethod': $ask('newmethod', '✍️ Nomini yuboring (masalan: 💳 Uzcard):', [], 'methods'); break;
             case 'method': self::method($uid, $mid, $id); break;
@@ -205,8 +261,7 @@ final class Admin
             case 'emojireload': $toast = 'Jami: ' . Emoji::load(); self::emoji($uid, $mid); break;
 
             case 'set':
-                $k = []; foreach (self::FIELDS['settings'] as $f => [$n, $ty]) $k[] = [self::b($n . (in_array($ty, ['int', 'pct', 'str'], true) ? ': ' . cut(DB::get($f, '—') ?: '—', 20) : ''), "ed:settings:0:$f")];
-                $show('⚙️ <b>Sozlamalar</b>', $k); break;
+                self::settings($uid, $mid); break;
 
             case 'ed':
                 [, $t, $rid, $f] = $a + [null, '', 0, '']; $rid = (int)$rid;
@@ -266,7 +321,7 @@ final class Admin
         if (!in_array($s['fulfil'], ['premium', 'gift'], true)) $k[] = [self::b('🔢 Soni bilan sotish: ' . ($s['qty'] ? 'ha' : "yo'q"), "qty:$id")];
         if ($s['qty']) $k[] = [self::b('⬇️ Eng kam', "ed:services:$id:min_qty"), self::b("⬆️ Eng ko'p", "ed:services:$id:max_qty")];
         if ($s['fulfil'] === 'stock') { $t .= "\n🔑 Omborda: " . Shop::stockLeft($id) . ' ta'; $k[] = [self::b("🔑 Kod qo'shish", "stock:$id")]; }
-        if ($s['fulfil'] === 'api') { $t .= "\n🔌 API: " . e(DB::val('SELECT title FROM providers WHERE id=?', [$s['provider_id']]) ?: 'tanlanmagan') . "\n🆔 Xizmat ID: " . e($s['ref'] ?: '—'); $k[] = [self::b('🔌 API tanlash', "sprov:$id"), self::b('🆔 Xizmat ID', "ed:services:$id:ref")]; }
+        if ($s['fulfil'] === 'api') { $t .= "\n🔌 API: " . e(DB::val('SELECT title FROM providers WHERE id=?', [$s['provider_id']]) ?: 'tanlanmagan') . "\n🆔 Xizmat ID: " . e($s['ref'] ?: '—'); $k[] = [self::b('🔌 API tanlash', "sprov:$id"), self::b('🆔 Xizmat ID', "ed:services:$id:ref")]; $k[] = [self::b("🔄 Narx API'dan: " . ($s['auto_price'] ? 'ha' : "yo'q"), "aprice:$id")]; }
         if ($s['fulfil'] === 'premium') { $t .= "\n📅 Oy: " . e($s['ref'] ?: '—'); $k[] = [self::b('📅 Necha oy (3/6/12)', "ed:services:$id:ref")]; }
         if ($s['fulfil'] === 'gift') { $t .= "\n🎁 Sovg'a ID: " . e($s['ref'] ?: '—'); $k[] = [self::b("🎁 Sovg'ani tanlash", "gifts:$id")]; }
         self::card($uid, $mid, $t, [...$k, self::onoff($s, 'services')], "cat:{$s['category_id']}");
@@ -279,14 +334,68 @@ final class Admin
     private static function prov(int $uid, ?int $mid, int $id): void
     {
         if (!$p = DB::row('SELECT * FROM providers WHERE id=?', [$id])) return;
-        self::card($uid, $mid, '🔌 <b>' . e($p['title']) . "</b>\n\n🔑 Kalit: " . ($p['api_key'] ? 'kiritilgan' : "yo'q") . "\n\nSozlamani API hujjatiga moslang: maydon nomlari, buyurtma raqami va holat qayerda kelishi. O'zgaruvchilar: <code>{key} {service} {target} {quantity} {order_id} {external_id}</code>",
-            [[self::b('🔑 API kalit', "ed:providers:$id:api_key"), self::b('🧩 Sozlama (JSON)', "ed:providers:$id:config")], [self::b('💰 Balansni tekshirish', "ptest:$id"), self::b('✏️ Nomi', "ed:providers:$id:title")], [self::b("🗑 O'chirish", "del:providers:$id", 'danger')]], 'provs');
+        self::card($uid, $mid, '🔌 <b>' . e($p['title']) . "</b>\n\n🔑 Kalit: " . ($p['api_key'] ? 'kiritilgan' : "yo'q") . "\n\n1️⃣ Kalit va kalit turi\n2️⃣ Buyurtma va holat: API hujjatidagi manzil va maydonlar\n3️⃣ Katalog, kurs, ustama\n4️⃣ Xizmatlarni ko'chirish",
+            [[self::b('🔑 API kalit', "ed:providers:$id:api_key"), self::b('🔐 Kalit turi', "pauth:$id")], [self::b('🛒 Buyurtma', "psec:$id:order"), self::b('📊 Holat', "psec:$id:status")], [self::b('💰 Balans', "psec:$id:balance"), self::b('📚 Katalog', "psec:$id:list")],
+             [self::b('💱 Kurs va ustama', "psec:$id:main")], [self::b("➕ Xizmatlarni ko'chirish", "pcat:$id:0", 'success'), self::b('🔄 Narxlarni yangilash', "psync:$id")], [self::b('💵 Balansni tekshirish', "ptest:$id")], [self::b('🧩 JSON', "ed:providers:$id:config"), self::b('✏️ Nomi', "ed:providers:$id:title")], [self::b("🗑 O'chirish", "del:providers:$id", 'danger')]], 'provs');
     }
+    private const VARS = '{key} {service} {target} {quantity} {order_id} {external_id}';
+    private const CYCLE = ['method' => ['POST', 'GET'], 'type' => ['json', 'form'], 'instant' => [false, true]];
+    /** API bo'limlari: tugma bilan tahrirlanadigan maydonlar [nomi, turi] */
+    private const API = [
+        'order' => ['🛒 Buyurtma berish', ['url' => ['Manzil', 'url'], 'method' => ['Usul', 'cyc'], 'type' => ['Format', 'cyc'], 'body' => ['Maydonlar', 'map'], 'headers' => ['Sarlavhalar', 'map'], 'id_path' => ['Buyurtma raqami yo\'li', 'path'], 'ok_path' => ['Muvaffaqiyat yo\'li', 'path'], 'ok_value' => ['Muvaffaqiyat qiymati', 'str'], 'error_path' => ['Xato matni yo\'li', 'path'], 'result_path' => ['Natija (kod) yo\'li', 'path'], 'instant' => ['Darhol bajariladi', 'cyc']]],
+        'status' => ['📊 Holatni tekshirish', ['url' => ['Manzil', 'url'], 'method' => ['Usul', 'cyc'], 'type' => ['Format', 'cyc'], 'body' => ['Maydonlar', 'map'], 'headers' => ['Sarlavhalar', 'map'], 'path' => ['Holat yo\'li', 'path'], 'done' => ['Bajarildi qiymatlari', 'list'], 'failed' => ['Bekor qiymatlari', 'list'], 'result_path' => ['Natija (kod) yo\'li', 'path']]],
+        'balance' => ['💰 Balans', ['url' => ['Manzil', 'url'], 'method' => ['Usul', 'cyc'], 'type' => ['Format', 'cyc'], 'body' => ['Maydonlar', 'map'], 'headers' => ['Sarlavhalar', 'map'], 'path' => ['Balans yo\'li', 'path']]],
+        'list' => ['📚 Xizmatlar katalogi', ['url' => ['Manzil', 'url'], 'method' => ['Usul', 'cyc'], 'type' => ['Format', 'cyc'], 'body' => ['Maydonlar', 'map'], 'headers' => ['Sarlavhalar', 'map'], 'items_path' => ['Ro\'yxat yo\'li', 'path'], 'id' => ['ID maydoni', 'path'], 'name' => ['Nom maydoni', 'path'], 'price' => ['Narx maydoni', 'path'], 'min' => ['Eng kam maydoni', 'path'], 'max' => ['Eng ko\'p maydoni', 'path']]],
+        'main' => ['💱 Kurs va ustama', ['fx' => ["API'dagi 1 birlik necha so'm", 'num'], 'markup' => ['Ustama foizi', 'num']]],
+    ];
+    private static function saveCfg(int $id, array $c): void { DB::run('UPDATE providers SET config=? WHERE id=?', [json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $id]); }
+    private static function apiSection(int $uid, ?int $mid, int $id, string $sec): void
+    {
+        $p = DB::row('SELECT * FROM providers WHERE id=?', [$id]);
+        if (!$p || !isset(self::API[$sec])) return;
+        $c = json_decode($p['config'], true); $c = $sec === 'main' ? $c : ($c[$sec] ?? []); $k = []; $t = '';
+        foreach (self::API[$sec][1] as $f => [$n, $kind]) {
+            $v = $c[$f] ?? ''; if ($kind === 'cyc' && $v === '') $v = self::CYCLE[$f][0];
+            $v = is_bool($v) ? ($v ? 'ha' : "yo'q") : (is_array($v) ? implode(', ', $kind === 'list' ? $v : array_keys($v)) : (string)$v);
+            $t .= "\n▫️ $n: " . ($v === '' ? '—' : '<code>' . e(cut($v, 120)) . '</code>'); $k[] = self::b(($kind === 'cyc' ? '🔁 ' : '✏️ ') . $n, "pf:$id:$sec.$f");
+        }
+        $k = array_chunk($k, 2);
+        if (in_array($sec, ['balance', 'list'], true)) $k[] = [self::b('🧪 Sinash', "pprobe:$id:$sec", 'primary')];
+        self::card($uid, $mid, '<b>' . self::API[$sec][0] . "</b>\n$t", $k, "prov:$id");
+    }
+    private static function saveApi(int $uid, array $d, string $text): void
+    {
+        ['p' => $id, 's' => $sec, 'f' => $f] = $d; $kind = self::API[$sec][1][$f][1];
+        $c = json_decode((string)DB::val('SELECT config FROM providers WHERE id=?', [$id]), true);
+        if (!$c || $text === '') return;
+        $v = $text === '-' ? '' : $text;
+        if ($kind === 'list') $v = array_values(array_filter(array_map('trim', explode(',', $v)), 'strlen'));
+        if ($kind === 'num') { $v = str_replace([' ', ','], ['', '.'], $v); if (!is_numeric($v)) { Tg::send($uid, '❗️ Son yuboring.'); return; } $v = (float)$v; }
+        if ($kind === 'map') {
+            $o = [];
+            foreach (preg_split('/\R/u', $v) as $l) {
+                if (trim($l) === '') continue;
+                if (!preg_match('/^\s*([\w.\[\]-]+)\s*[=:]\s*(.*)$/u', $l, $x)) { Tg::send($uid, '❗️ Bu qatorni tushunmadim: <code>' . e($l) . '</code>'); return; }
+                $j = json_decode($x[2], true); $o[$x[1]] = is_array($j) || is_bool($j) ? $j : trim($x[2]);
+            }
+            $v = $o;
+        }
+        if ($sec === 'main') $c[$f] = $v; else $c[$sec][$f] = $v;
+        if ($e = Provider::validate($c)) { Tg::send($uid, '❗️ ' . e($e)); return; }
+        self::saveCfg((int)$id, $c); Bot::state($uid); self::apiSection($uid, null, (int)$id, $sec);
+    }
+    private static function settings(int $uid, int $mid): void
+    {
+        $k = []; foreach (self::FIELDS['settings'] as $f => [$n, $ty]) $k[] = [self::b($n . (in_array($ty, ['int', 'pct', 'str'], true) ? ': ' . cut(DB::get($f, '—') ?: '—', 20) : ''), "ed:settings:0:$f")];
+        $k[] = [self::b('📲 Telefon raqam so\'rash: ' . (DB::get('ask_phone') === '1' ? 'ha' : "yo'q"), 'askphone')];
+        self::card($uid, $mid, '⚙️ <b>Sozlamalar</b>', $k, 'home');
+    }
+
     private static function user(int $uid, ?int $mid, int $id): void
     {
         if (!$u = DB::row('SELECT * FROM users WHERE id=?', [$id])) return;
         $o = DB::row("SELECT COUNT(*) n, COALESCE(SUM(price),0) s FROM orders WHERE user_id=? AND status='done'", [$id]);
-        self::card($uid, $mid, '👤 <b>' . e($u['name']) . '</b>' . ($u['username'] ? ' @' . e($u['username']) : '') . "\n\n🆔 <code>$id</code>\n💰 Balans: " . money($u['balance']) . "\n📦 Xaridlar: {$o['n']} ta, " . money($o['s']) . "\n📅 " . date('d.m.Y', (int)$u['created_at']) . ($u['banned'] ? "\n⛔️ Bloklangan" : ''),
+        self::card($uid, $mid, '👤 <b>' . e($u['name']) . '</b>' . ($u['username'] ? ' @' . e($u['username']) : '') . "\n\n🆔 <code>$id</code>" . ($u['phone'] ? "\n📲 " . e($u['phone']) : '') . "\n💰 Balans: " . money($u['balance']) . "\n📦 Xaridlar: {$o['n']} ta, " . money($o['s']) . "\n📅 " . date('d.m.Y', (int)$u['created_at']) . ($u['banned'] ? "\n⛔️ Bloklangan" : ''),
             [[self::b('💰 Balansni o\'zgartirish', "bal:$id"), self::b('✉️ Yozish', "write:$id")], [$u['banned'] ? self::b('✅ Blokdan chiqarish', "ban:$id") : self::b('⛔️ Bloklash', "ban:$id", 'danger')]], 'users');
     }
     private static function emoji(int $uid, int $mid): void

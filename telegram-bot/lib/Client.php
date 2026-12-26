@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class Client
 {
-    private const MENU = [['🛍 Xizmatlar', '💰 Balans'], ["💳 Hisobni to'ldirish", '📦 Buyurtmalarim'], ['🎟 Promokod', "👥 Do'st taklif qilish"], ['📞 Yordam', '📖 Qoidalar']];
+    private const MENU = [['🛍 Xizmatlar', '🛒 Buyurtmalarim'], ['💵 Hisobim', "💰 Hisob to'ldirish"], ['👥 Pul ishlash', '🎟 Promokod'], ['📞 Murojaat', "☎️ Qo'llab-quvvatlash"], ['🤝 Hamkorlik', '📖 Qoidalar']];
 
     public static function menu(int $uid): array
     {
@@ -35,6 +35,20 @@ final class Client
         Tg::send($uid, "📢 Botdan foydalanish uchun quyidagi kanallarga obuna bo'ling:", Tg::inline($k));
     }
 
+    /** Telefon so'rash yoqilgan bo'lsa: raqam saqlangan bo'lsa true. */
+    public static function phone(array $u, array $m): bool
+    {
+        if (DB::get('ask_phone') !== '1' || $u['phone']) return true;
+        $c = $m['contact'] ?? null;
+        // Birovning kontaktini yuborib o'tib ketolmaydi
+        if ($c && (int)($c['user_id'] ?? 0) === (int)$u['id']) {
+            DB::run('UPDATE users SET phone=? WHERE id=?', [cut($c['phone_number'], 30), $u['id']]); self::home($u); return false;
+        }
+        Tg::send((int)$u['id'], $c ? "❗️ O'zingizning raqamingizni pastdagi tugma orqali yuboring." : "📲 Davom etish uchun pastdagi tugma orqali telefon raqamingizni yuboring.",
+            ['keyboard' => [[['text' => '📲 Telefon raqamni yuborish', 'request_contact' => true]]], 'resize_keyboard' => true]);
+        return false;
+    }
+
     public static function home(array $u): void
     {
         Bot::state((int)$u['id']);
@@ -49,14 +63,16 @@ final class Client
         switch (true) {
             case $cmd === '/start' || $key === 'Bosh menyu': self::home($u); break;
             case $key === 'Xizmatlar': self::cats($uid); break;
-            case $key === 'Balans' || $cmd === '/balance': self::balance($u); break;
-            case $key === "Hisobni to'ldirish": self::topup($uid); break;
+            case $key === 'Hisobim' || $cmd === '/balance': self::balance($u); break;
+            case $key === "Hisob to'ldirish": self::topup($uid); break;
             case $key === 'Buyurtmalarim': self::orders($uid, null, 0); break;
             case $key === 'Promokod': Bot::state($uid, 'promo'); Tg::send($uid, '🎟 Promokodni yuboring:', Tg::inline([self::back('x', '❌ Bekor qilish')])); return;
-            case $key === "Do'st taklif qilish": self::ref($u); break;
-            case $key === 'Yordam' || $cmd === '/help':
+            case $key === 'Pul ishlash': self::ref($u); break;
+            case $key === "Qo'llab-quvvatlash" || $cmd === '/help':
                 $s = ltrim(DB::get('support'), '@');
                 Tg::send($uid, DB::get('text_help'), $s ? Tg::inline([[Tg::btn("👨‍💻 Adminga yozish", "https://t.me/$s")]]) : null); break;
+            case $key === 'Hamkorlik': Tg::send($uid, DB::get('text_partner')); break;
+            case $key === 'Murojaat': Bot::state($uid, 'ticket'); Tg::send($uid, '📞 Murojaatingizni yozing (matn yoki rasm). Admin shu bot orqali javob beradi:', Tg::inline([self::back('x', '❌ Bekor qilish')])); return;
             case $key === 'Qoidalar': Tg::send($uid, DB::get('text_rules')); break;
             default: $known = false;
         }
@@ -64,6 +80,11 @@ final class Client
 
         $d = json_decode((string)$u['data'], true) ?: [];
         switch ($u['state']) {
+            case 'ticket':
+                Bot::state($uid);
+                foreach ((array)cfg('admin_ids') as $a) Tg::raw('copyMessage', ['chat_id' => (int)$a, 'from_chat_id' => $uid, 'message_id' => $m['message_id']]);
+                Tg::admins("📞 <b>Yangi murojaat</b>\n\n👤 " . e($u['name']) . ($u['username'] ? ' @' . e($u['username']) : '') . " (<code>$uid</code>)", Tg::inline([[Tg::btn('✍️ Javob berish', "a:write:$uid", 'success'), Tg::btn('👤 Mijoz', "a:user:$uid")]]));
+                Tg::send($uid, '✅ Murojaatingiz yuborildi. Javobni shu yerda olasiz.'); return;
             case 'promo': Bot::state($uid); Tg::send($uid, Shop::promo($uid, $text)); return;
             case 'qty':
                 $s = Shop::service((int)$d['sid']); $n = parse_int($text);

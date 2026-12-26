@@ -60,9 +60,9 @@ final class DB
         $id = self::lite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY';
         $end = self::lite() ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin';
         foreach ([
-            'users' => "id BIGINT PRIMARY KEY, name VARCHAR(255), username VARCHAR(64), balance BIGINT NOT NULL DEFAULT 0, ref_by BIGINT, ref_earned BIGINT NOT NULL DEFAULT 0, banned INT NOT NULL DEFAULT 0, blocked INT NOT NULL DEFAULT 0, state VARCHAR(64) NOT NULL DEFAULT '', data TEXT, sub_at INT NOT NULL DEFAULT 0, seen_at INT NOT NULL DEFAULT 0, created_at INT NOT NULL",
+            'users' => "id BIGINT PRIMARY KEY, name VARCHAR(255), username VARCHAR(64), balance BIGINT NOT NULL DEFAULT 0, ref_by BIGINT, ref_earned BIGINT NOT NULL DEFAULT 0, phone VARCHAR(32), banned INT NOT NULL DEFAULT 0, blocked INT NOT NULL DEFAULT 0, state VARCHAR(64) NOT NULL DEFAULT '', data TEXT, sub_at INT NOT NULL DEFAULT 0, seen_at INT NOT NULL DEFAULT 0, created_at INT NOT NULL",
             'categories' => "id $id, title VARCHAR(255) NOT NULL, sort INT NOT NULL DEFAULT 0, active INT NOT NULL DEFAULT 1",
-            'services' => "id $id, category_id INT NOT NULL, title VARCHAR(255) NOT NULL, descr TEXT, qty INT NOT NULL DEFAULT 0, price BIGINT NOT NULL DEFAULT 0, min_qty INT NOT NULL DEFAULT 1, max_qty INT NOT NULL DEFAULT 1000, target VARCHAR(16) NOT NULL DEFAULT 'none', fulfil VARCHAR(16) NOT NULL DEFAULT 'manual', provider_id INT, ref VARCHAR(255), sort INT NOT NULL DEFAULT 0, active INT NOT NULL DEFAULT 0",
+            'services' => "id $id, category_id INT NOT NULL, title VARCHAR(255) NOT NULL, descr TEXT, qty INT NOT NULL DEFAULT 0, price BIGINT NOT NULL DEFAULT 0, min_qty INT NOT NULL DEFAULT 1, max_qty INT NOT NULL DEFAULT 1000, target VARCHAR(16) NOT NULL DEFAULT 'none', fulfil VARCHAR(16) NOT NULL DEFAULT 'manual', provider_id INT, ref VARCHAR(255), auto_price INT NOT NULL DEFAULT 0, sort INT NOT NULL DEFAULT 0, active INT NOT NULL DEFAULT 0",
             'stock' => "id $id, service_id INT NOT NULL, content TEXT NOT NULL, order_id INT",
             'providers' => "id $id, title VARCHAR(255) NOT NULL, api_key TEXT, config TEXT NOT NULL",
             'orders' => "id $id, user_id BIGINT NOT NULL, service_id INT NOT NULL, title VARCHAR(255) NOT NULL, qty INT NOT NULL, target VARCHAR(255), price BIGINT NOT NULL, status VARCHAR(16) NOT NULL, external_id VARCHAR(255), result TEXT, note TEXT, created_at INT NOT NULL, updated_at INT NOT NULL",
@@ -77,11 +77,17 @@ final class DB
             'seen_updates' => 'id BIGINT PRIMARY KEY, at INT NOT NULL',
         ] as $t => $cols) self::pdo()->exec("CREATE TABLE IF NOT EXISTS $t ($cols)$end");
 
+        // Eski versiyadan yangilash
+        foreach (['users' => 'phone VARCHAR(32)', 'services' => 'auto_price INT NOT NULL DEFAULT 0'] as $t => $col) {
+            try { self::pdo()->query('SELECT ' . explode(' ', $col)[0] . " FROM $t LIMIT 1"); } catch (PDOException) { self::pdo()->exec("ALTER TABLE $t ADD COLUMN $col"); }
+        }
+
         foreach ([
-            'shop_name' => "Mening do'konim", 'active' => '1', 'premium' => '0', 'min_topup' => '5000', 'stars_rate' => '0', 'ref_percent' => '0', 'support' => '',
+            'shop_name' => "Mening do'konim", 'active' => '1', 'premium' => '0', 'min_topup' => '5000', 'stars_rate' => '0', 'ref_percent' => '0', 'support' => '', 'ask_phone' => '0',
             'packs' => 'RestrictedEmoji,NewsEmoji',
-            'text_start' => "👋 Assalomu alaykum, {name}!\n\n🛍 Kerakli bo'limni tanlang:",
+            'text_start' => "👋 <b>Assalomu alaykum, {name}!</b>\n\n😎 <b>{shop}</b> botiga xush kelibsiz!\n\n<blockquote>💎 Telegram Premium\n⭐️ Telegram Stars\n🎁 Sovg'alar\n🔑 Obunalar</blockquote>\n\n👇 Kerakli bo'limni tanlang:",
             'text_help' => '📞 Savolingiz bormi? Adminga yozing.',
+            'text_partner' => '🤝 Hamkorlik bo\'yicha adminga yozing.',
             'text_rules' => "📖 <b>Qoidalar</b>\n\n1️⃣ Buyurtmadan oldin ma'lumotni tekshiring.\n2️⃣ Xizmat bajarilmasa, pul balansga qaytariladi.",
         ] as $k => $v) self::insert('settings', ['k' => $k, 'v' => $v], true);
 

@@ -25,14 +25,20 @@ Nginx bo'lsa `.htaccess` ishlamaydi: `lib`, `data`, `tests` papkalari va `config
 | API | Ta'minotchiga avtomatik yuboriladi |
 | Premium / Sovg'a | Telegram orqali, botning o'z Stars balansidan. Qabul qiluvchi botga /start bosgan bo'lishi kerak |
 
-## API ulash
-«🔌 API ulash» → nom → buyurtma manzili → API kalit → «Sozlama (JSON)»ni ta'minotchi hujjatiga moslang:
+## API ulash (tugmalar bilan)
+JSON API'si bor istalgan saytni ulash mumkin. API'si yo'q saytni ulab bo'lmaydi. Kerakli manzil va maydon nomlari saytning API hujjatida bo'ladi.
 
-- `order.body` — yuboriladigan maydonlar, `order.type` — `json` yoki `form`
-- `order.id_path` — javobda buyurtma raqami qayerda (`data.id` kabi)
-- `order.ok_path` + `ok_value` — muvaffaqiyat belgisi (ixtiyoriy)
-- `order.instant: true` — API darhol bajarsa; `result_path` — kod qayerda kelishi
-- `status.url` — `https://.../{external_id}`, `path`, `done`, `failed`
-- `balance.url`, `balance.path`
+1. «🔌 API ulash» → «➕ API qo'shish»: nom va buyurtma manzili.
+2. «🔑 API kalit» va «🔐 Kalit turi».
+3. «🛒 Buyurtma»: maydonlarni hujjatdagidek yozing, masalan `service = {service}`. Javobda buyurtma raqami qayerda kelishini ko'rsating (`data.id`).
+4. «📊 Holat»: manzil (`https://.../{external_id}`), bajarildi va bekor qiymatlari.
+5. «📚 Katalog»: xizmatlar ro'yxati manzili. «🧪 Sinash» javobdagi maydon nomlarini ko'rsatadi.
+6. «💱 Kurs va ustama»: API dollarda bo'lsa kursni, keyin foydangizni foizda kiriting.
+7. «➕ Xizmatlarni ko'chirish»: bittalab yoki hammasini. Ko'chgan xizmat o'chiq turadi, tekshirib yoqasiz.
+
+Narxlar har soatda API'dan yangilanadi. API'dan yo'qolgan xizmat o'zi o'chadi va sizga xabar keladi.
 
 API aniq rad etsa pul mijozga qaytadi. Javob kelmasa buyurtma «Tekshirilmoqda» bo'ladi va adminga xabar boradi: buyurtma o'tgan bo'lishi mumkin, shu sabab pul o'zi qaytmaydi.
+
+## Yangilash
+Fayllarni almashtiring (`config.php` va `data` qolsin), `install.php` ni qayta oching, keyin o'chiring.

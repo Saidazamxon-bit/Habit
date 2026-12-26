@@ -32,6 +32,7 @@ final class Bot
             if (!$cb || $cb['data'] !== 'sub') Client::askSub($uid);
             return;
         }
+        if (!is_admin($uid) && !Client::phone($user, $cb ? [] : $m)) { if ($cb) Tg::answer($cb['id']); return; }
         $cb ? Client::callback($user, $cb) : Client::message($user, $m);
     }
 

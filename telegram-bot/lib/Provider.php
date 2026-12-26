@@ -11,11 +11,14 @@ final class Provider
     {
         $h = ['Authorization' => 'Bearer {key}'];
         return [
+            // fx: API narxining 1 birligi necha so'm; markup: ustama foizi
+            'fx' => 1, 'markup' => 20,
             'order' => ['method' => 'POST', 'url' => $url, 'type' => 'json', 'headers' => $h,
                 'body' => ['service' => '{service}', 'target' => '{target}', 'quantity' => '{quantity}', 'order_id' => '{order_id}'],
                 'ok_path' => '', 'ok_value' => '', 'id_path' => 'order_id', 'result_path' => '', 'error_path' => 'message', 'instant' => false],
             'status' => ['method' => 'GET', 'url' => '', 'headers' => $h, 'path' => 'status', 'result_path' => '', 'done' => ['completed', 'success', 'done'], 'failed' => ['failed', 'canceled', 'error']],
             'balance' => ['method' => 'GET', 'url' => '', 'headers' => $h, 'path' => 'balance'],
+            'list' => ['method' => 'GET', 'url' => '', 'headers' => $h, 'items_path' => '', 'id' => 'id', 'name' => 'name', 'price' => 'price', 'min' => 'min', 'max' => 'max'],
         ];
     }
 
@@ -24,12 +27,13 @@ final class Provider
     {
         if (!is_array($c)) return "JSON noto'g'ri yozilgan";
         if (!is_array($c['order'] ?? null) || empty($c['order']['url'])) return "order.url kiritilmagan";
-        foreach (['order', 'status', 'balance'] as $k) {
+        foreach (['order', 'status', 'balance', 'list'] as $k) {
             $u = $c[$k]['url'] ?? '';
             if (!is_string($u) || ($u !== '' && !str_starts_with($u, 'https://'))) return "$k.url https:// bilan boshlanishi kerak";
             foreach (['headers', 'body'] as $f) if (isset($c[$k][$f]) && !is_array($c[$k][$f])) return "$k.$f obyekt bo'lishi kerak";
         }
         if (!empty($c['status']['url']) && empty($c['status']['path'])) return 'status.path kiritilmagan';
+        if (!is_numeric($c['fx'] ?? 1) || !is_numeric($c['markup'] ?? 0) || ($c['fx'] ?? 1) <= 0 || ($c['markup'] ?? 0) < 0) return "fx va markup musbat son bo'lishi kerak";
         return null;
     }
 
@@ -100,6 +104,64 @@ final class Provider
         $in = fn($l) => in_array($st, array_map(fn($x) => mb_strtolower(self::str($x)), (array)$l), true);
         if ($in($c['done'] ?? [])) return ['state' => 'done', 'result' => self::str(self::path($j, $c['result_path'] ?? ''))];
         return $in($c['failed'] ?? []) ? ['state' => 'rejected', 'note' => "API holati: $st"] : ['state' => 'processing'];
+    }
+
+    /** Balans yoki katalog so'rovining xom javobi: admin maydon nomlarini shundan ko'radi. */
+    public static function probe(array $p, string $sec): array
+    {
+        $c = json_decode($p['config'], true)[$sec] ?? [];
+        return empty($c['url']) ? [0, null] : self::http($c, self::vars($p));
+    }
+
+    /** JSON ichidagi barcha yo'llar: ['data.id' => '55', ...] */
+    public static function paths($j, string $pre = '', int $depth = 0): array
+    {
+        $o = [];
+        if (is_array($j) && $depth < 5) foreach (array_slice($j, 0, array_is_list($j) ? 1 : 40, true) as $k => $v) {
+            if (is_array($v)) $o += [$pre . $k => array_is_list($v) ? '[' . count($v) . ' ta]' : '{...}'] + self::paths($v, "$pre$k.", $depth + 1);
+            else $o[$pre . $k] = cut(self::str($v), 40);
+        }
+        return $o;
+    }
+
+    /** @return array<string,array{id:string,name:string,cost:float,price:int,min:int,max:int}>|null */
+    public static function catalog(array $p): ?array
+    {
+        $cfg = json_decode($p['config'], true); $c = $cfg['list'] ?? [];
+        [$code, $j] = self::probe($p, 'list');
+        $items = ($c['items_path'] ?? '') === '' ? $j : self::path($j, $c['items_path']);
+        if ($code < 200 || $code >= 300 || !is_array($items)) return null;
+        $out = [];
+        foreach ($items as $k => $it) {
+            if (!is_array($it)) continue;
+            // {"xizmat_id": {...}} ko'rinishidagi ro'yxatda ID kalitning o'zi bo'ladi
+            $id = self::str(self::path($it, $c['id'] ?? 'id')) ?: (is_string($k) ? $k : ''); $cost = self::path($it, $c['price'] ?? 'price');
+            if ($id === '' || !is_numeric($cost) || $cost <= 0) continue;
+            $out[$id] = ['id' => $id, 'name' => cut(self::str(self::path($it, $c['name'] ?? 'name')) ?: $id, 200), 'cost' => (float)$cost,
+                'price' => (int)ceil(round($cost * ($cfg['fx'] ?? 1) * (1 + ($cfg['markup'] ?? 0) / 100), 4)),
+                'min' => (int)self::path($it, $c['min'] ?? ''), 'max' => (int)self::path($it, $c['max'] ?? '')];
+        }
+        return $out;
+    }
+
+    public static function import(array $p, array $it, int $cat): int
+    {
+        $id = (int)DB::val('SELECT id FROM services WHERE provider_id=? AND ref=?', [$p['id'], $it['id']]);
+        if ($id) { DB::run('UPDATE services SET price=? WHERE id=? AND auto_price=1', [$it['price'], $id]); return $id; }
+        return DB::insert('services', ['category_id' => $cat, 'title' => $it['name'], 'price' => $it['price'], 'qty' => $it['max'] > 1 ? 1 : 0, 'min_qty' => max(1, $it['min']), 'max_qty' => max(1, $it['max']),
+            'target' => 'text', 'fulfil' => 'api', 'provider_id' => $p['id'], 'ref' => $it['id'], 'auto_price' => 1]);
+    }
+
+    /** Narxlarni API bilan tenglashtiradi, API'dan yo'qolgan xizmatlarni o'chirib qo'yadi. null = katalog olinmadi. */
+    public static function sync(array $p): ?int
+    {
+        if (empty(json_decode($p['config'], true)['list']['url']) || !($l = self::catalog($p))) return null;
+        $n = 0;
+        foreach (DB::all('SELECT id,ref,title,active FROM services WHERE provider_id=? AND auto_price=1', [$p['id']]) as $s) {
+            if (isset($l[$s['ref']])) $n += DB::run('UPDATE services SET price=? WHERE id=? AND price<>?', [$l[$s['ref']]['price'], $s['id'], $l[$s['ref']]['price']]);
+            elseif ($s['active']) { DB::run('UPDATE services SET active=0 WHERE id=?', [$s['id']]); Tg::admins('⚠️ «' . e($s['title']) . "» API'da topilmadi, o'chirib qo'yildi."); }
+        }
+        return $n;
     }
 
     public static function balance(array $p): string
