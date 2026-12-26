@@ -2,7 +2,7 @@
   "name": "habit-reminders",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "24.x" },
   "scripts": { "test": "node --test api/_lib/*.test.js" },
   "dependencies": {
     "@vercel/blob": "3.0.1",

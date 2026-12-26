@@ -1,6 +1,6 @@
 import { createECDH, createHash, randomUUID } from 'node:crypto';
 import { del, get, put } from '@vercel/blob';
-import { QueueClient } from '@vercel/queue';
+import { Queue } from '@vercel/queue';
 import { sendNotification } from 'web-push';
 import { dueAt, MAX_WAIT, nextAt } from './schedule.js';
 
@@ -10,8 +10,8 @@ import { dueAt, MAX_WAIT, nextAt } from './schedule.js';
  * Every change gets a new version, which makes the message that was waiting before harmless.
  */
 
-// Unpinned: a message queued before an update must be handled by the newest code.
-export const queue = new QueueClient({ deploymentId: null });
+// Follows production: a message queued before an update is handled by the newest code.
+export const queue = new Queue();
 export const TOPIC = 'eslatma';
 const HOUR = 3_600_000;
 
@@ -52,7 +52,7 @@ export async function deliver({ id, version, at }) {
   await enqueue(id, device, late ? at + Math.floor((Date.now() - at) / HOUR) * HOUR : at);
   if (late) return;
   const results = await Promise.all(dueAt(device.reminders, device.timezone, at).map((r) => push(device.subscription, r)));
-  if (results.length) console.log(`eslatma ${id.slice(0, 8)}: ${results.join(', ')}`);
+  console.log(`eslatma ${id.slice(0, 8)}: ${results.join(', ') || 'keyingi vaqt rejalashtirildi'}`);
   if (results.includes('gone')) await remove(id);
   else if (results.includes('retry')) throw new Error('push service is unavailable');
 }
