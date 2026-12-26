@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { api } from './api';
+import { BACKEND } from './config';
+import { forgetReminders } from './reminders';
 
 export const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const isStandalone = () =>
@@ -20,6 +22,7 @@ function setStatus(s: PushStatus) {
   status = s;
   listeners.forEach((l) => l());
 }
+export const pushStatus = () => status;
 export const usePushStatus = () =>
   useSyncExternalStore(
     (l) => {
@@ -31,7 +34,7 @@ export const usePushStatus = () =>
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-async function currentSubscription() {
+export async function currentSubscription() {
   const reg = await navigator.serviceWorker.getRegistration();
   return (await reg?.pushManager.getSubscription()) ?? null;
 }
@@ -45,7 +48,7 @@ export async function refreshPushStatus() {
 
 /** Tells the server about an existing subscription again (it may have been replaced or cleaned up). */
 export async function resendSubscription() {
-  if (!supported() || Notification.permission !== 'granted') return;
+  if (!BACKEND || !supported() || Notification.permission !== 'granted') return;
   const sub = await currentSubscription();
   if (sub) await api('POST', '/push/subscriptions', sub.toJSON()).catch(() => {});
 }
@@ -60,7 +63,7 @@ export async function enablePush(): Promise<boolean> {
     await refreshPushStatus();
     return false;
   }
-  const { public_key } = await api<{ public_key: string | null }>('GET', '/push/key');
+  const { public_key } = await api<{ public_key: string | null }>('GET', BACKEND ? '/push/key' : '/reminders');
   if (!public_key) throw new Error('Serverda bildirishnomalar hali sozlanmagan.');
   const key = decodeKey(public_key);
   const reg = await navigator.serviceWorker.ready;
@@ -74,7 +77,7 @@ export async function enablePush(): Promise<boolean> {
   } catch {
     throw new Error('Bildirishnoma xizmatiga ulanib bo‘lmadi. Internetni tekshirib, qayta urinib ko‘ring.');
   }
-  await api('POST', '/push/subscriptions', sub.toJSON());
+  if (BACKEND) await api('POST', '/push/subscriptions', sub.toJSON());
   setStatus('on');
   return true;
 }
@@ -83,7 +86,8 @@ export async function disablePush() {
   if (!supported()) return;
   const sub = await currentSubscription();
   if (sub) {
-    await api('DELETE', '/push/subscriptions', { endpoint: sub.endpoint }).catch(() => {});
+    if (BACKEND) await api('DELETE', '/push/subscriptions', { endpoint: sub.endpoint }).catch(() => {});
+    else await forgetReminders(sub.endpoint);
     await sub.unsubscribe();
   }
   await refreshPushStatus();

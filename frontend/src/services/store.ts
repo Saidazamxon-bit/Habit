@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Completions, Finance, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
+import type { Completions, CustomReminder, Finance, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
 import { EMPTY_FINANCE } from '../utils/finance';
 import { api, ApiError } from './api';
 import { kvDelete, kvGet, kvSet, outboxAdd, outboxDelete, outboxList, type QueuedOp } from './db';
@@ -21,6 +21,8 @@ export interface Data {
   goals: Goal[];
   /** local version only; the PHP API does not store it */
   finance: Finance;
+  /** local version only */
+  reminders: CustomReminder[];
   notifications: NotificationSettings;
 }
 
@@ -42,7 +44,7 @@ export function setState(patch: Partial<State>) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
 }
-const subscribe = (l: () => void) => {
+export const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
@@ -88,6 +90,7 @@ function emptyData(): Data {
     completions: {},
     goals: [],
     finance: EMPTY_FINANCE,
+    reminders: [],
     notifications: {
       enabled: false, habits_enabled: true,
       morning_enabled: true, morning_time: '08:00', morning_weekdays: [1, 2, 3, 4, 5, 6, 7],
@@ -127,7 +130,7 @@ export function replaceLocal(patch: Partial<Data>) {
 function fromSnapshot(s: Snapshot): Data {
   const completions: Completions = {};
   for (const [id, date, count, target] of s.completions) (completions[id] ??= {})[date] = [count, target];
-  return { user: s.user, habits: s.habits, completions, goals: s.goals, finance: EMPTY_FINANCE, notifications: s.notifications };
+  return { user: s.user, habits: s.habits, completions, goals: s.goals, finance: EMPTY_FINANCE, reminders: [], notifications: s.notifications };
 }
 
 // ---------- changes ----------

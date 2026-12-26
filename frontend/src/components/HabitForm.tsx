@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useFooterSubmit } from '../hooks/useFooterSubmit';
-import { BACKEND } from '../services/config';
 import { newId, saveHabit } from '../services/actions';
 import { toast } from '../services/toast';
 import type { DateKey, Frequency, Habit } from '../types';
@@ -8,6 +7,7 @@ import { ALL_DAYS } from '../utils/date';
 import { blankHabit } from '../utils/habits';
 import { COMMON_ICONS, HABIT_COLORS, HABIT_ICONS, ICON_GROUPS } from '../utils/icons';
 import { TimeField } from './pickers';
+import { askForPush, PushHint } from './PushHint';
 import { Sheet } from './Sheet';
 import { Button, Segmented, Stepper, Switch, TextArea, TextField, WeekdayPicker } from './ui';
 
@@ -139,13 +139,16 @@ function Body({ initial, today, onClose, register }: { initial: Habit | null; to
       <div className="card px-4">
         <div className="flex min-h-14 items-center justify-between">
           <span className="text-[15px]">Eslatma</span>
-          <Switch label="Eslatma" checked={h.reminder_enabled} onChange={(reminder_enabled) => set({ reminder_enabled })} />
+          <Switch label="Eslatma" checked={h.reminder_enabled} onChange={(reminder_enabled) => {
+              set({ reminder_enabled });
+              if (reminder_enabled) void askForPush();
+            }} />
         </div>
         {h.reminder_enabled && (
           <div className="border-t border-line pb-4">
             <TimeField label="Vaqti" value={h.reminder_time} onChange={(reminder_time) => set({ reminder_time })} />
             <WeekdayPicker label="Eslatma kunlari" value={h.reminder_weekdays} onChange={(reminder_weekdays) => set({ reminder_weekdays })} />
-            {!BACKEND && <p className="mt-3 text-[13px] leading-relaxed text-sub">Saqlagach, bosh sahifadagi “Taqvimga qo‘shish” ni bosing — signal telefon taqvimidan keladi.</p>}
+            <PushHint />
           </div>
         )}
       </div>

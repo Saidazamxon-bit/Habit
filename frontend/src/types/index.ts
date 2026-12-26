@@ -109,6 +109,15 @@ export interface NotificationSettings {
   evening_weekdays: Weekday[];
 }
 
+/** A reminder of the user's own, not tied to a habit. Local version only. */
+export interface CustomReminder {
+  id: string;
+  title: string;
+  time: string;
+  days: Weekday[];
+  enabled: boolean;
+}
+
 export interface Snapshot {
   user: User;
   habits: Habit[];

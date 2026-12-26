@@ -1,4 +1,4 @@
-import { ArrowUpDown, Bell, BellOff, CalendarPlus, ChevronDown, ListChecks, Plus } from 'lucide-react';
+import { ArrowUpDown, Bell, BellOff, BellRing, ChevronDown, ListChecks, Plus } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { HabitBadge, HabitCard } from '../components/HabitCard';
@@ -9,7 +9,6 @@ import { WeekStrip } from '../components/WeekStrip';
 import { navigate, useRoute } from '../hooks/useRoute';
 import { useNow } from '../hooks/useToday';
 import { BACKEND } from '../services/config';
-import { useCalendar } from '../services/calendar';
 import { newId, saveHabit } from '../services/actions';
 import { usePushStatus } from '../services/push';
 import { useData } from '../services/store';
@@ -29,12 +28,10 @@ export default function TodayPage() {
   const name = useData((d) => d.user.name);
   const remindersOn = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
-  const calendar = useCalendar();
-  const bell = BACKEND ? remindersOn && push === 'on' : calendar.all.length > 0 && calendar.pending.length + calendar.unconfirmed.length === 0;
-  // Only for habits the user set a reminder on (or changed later); the general ones wait in the settings.
-  const toAdd = BACKEND ? 0 : calendar.pending.filter((r) => habits.some((h) => h.id === r.id)).length;
-  const unopened = !BACKEND && toAdd === 0 && calendar.unconfirmed.length > 0;
-  const toRemove = BACKEND ? 0 : calendar.stale.length;
+  const own = useData((d) => d.reminders);
+  const bell = remindersOn && push === 'on';
+  // Reminders were set, but nothing can arrive yet. On an iPhone page the install card comes first.
+  const silent = !BACKEND && !bell && (push === 'off' || push === 'on') ? habits.filter((h) => h.is_active && h.reminder_enabled).length + own.filter((r) => r.enabled).length : 0;
   const { habitId } = useRoute();
 
   const [selected, setSelected] = useState(today);
@@ -89,14 +86,12 @@ export default function TodayPage() {
 
       <InstallCard />
 
-      {(toAdd + toRemove > 0 || unopened) && (
+      {silent > 0 && (
         <button type="button" onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} className="card press mb-3 flex w-full items-center gap-3.5 p-4 text-left">
-          <CalendarPlus className="size-6 shrink-0 text-accent-soft" aria-hidden />
+          <BellRing className="size-6 shrink-0 text-accent-soft" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-medium">{unopened ? 'Eslatmalar: oxirgi qadam qoldi' : toAdd > 0 ? 'Taqvimga qo‘shish' : 'Taqvimni yangilash'}</span>
-            <span className="block text-[13px] text-sub">
-              {unopened ? 'Saqlangan faylni ochib, taqvimga qo‘shing' : toAdd > 0 ? `${toAdd} ta eslatma hali signal bermaydi` : `${toRemove} ta eski eslatmani taqvimdan o‘chiring`}
-            </span>
+            <span className="block text-[15px] font-medium">Bildirishnomalarni yoqing</span>
+            <span className="block text-[13px] text-sub">{silent} ta eslatma hali kelmaydi</span>
           </span>
         </button>
       )}

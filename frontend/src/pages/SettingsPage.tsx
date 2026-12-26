@@ -9,7 +9,6 @@ import { navigate } from '../hooks/useRoute';
 import { setTheme, useTheme, type Theme } from '../hooks/useTheme';
 import { useToday } from '../hooks/useToday';
 import { BACKEND } from '../services/config';
-import { useCalendar } from '../services/calendar';
 import { buildBackup, importBackup, logout, resetData } from '../services/actions';
 import { isStandalone, subscriptionEndpoint, usePushStatus } from '../services/push';
 import { useOfflineReady } from '../services/pwa';
@@ -20,7 +19,6 @@ import { version } from '../../package.json';
 import { Lazily } from './TodayPage';
 
 const NotificationSheet = lazy(() => import('../components/NotificationSheet'));
-const CalendarSheet = lazy(() => import('../components/CalendarSheet'));
 const InstallGuide = lazy(() => import('../components/InstallGuide'));
 
 type Open = 'profile' | 'password' | 'timezone' | 'install' | 'import' | 'reset' | 'logout' | 'about' | null;
@@ -30,8 +28,6 @@ export default function SettingsPage({ query }: { query: string }) {
   const enabled = useData((d) => d.notifications.enabled);
   const push = usePushStatus();
   const offlineReady = useOfflineReady();
-  const calendar = useCalendar();
-  const localValue = calendar.pending.length ? `${calendar.pending.length} ta qo‘shilmagan` : calendar.unconfirmed.length ? 'Oxirgi qadam qoldi' : calendar.all.length ? `${calendar.all.length} ta` : 'O‘chirilgan';
   const theme = useTheme();
   const today = useToday();
   const sync = useStore((s) => s.sync);
@@ -72,7 +68,7 @@ export default function SettingsPage({ query }: { query: string }) {
       </Group>
 
       <Group title="Bildirishnomalar">
-        <Row icon={Bell} label="Eslatmalar" value={!BACKEND ? localValue : enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />
+        <Row icon={Bell} label="Eslatmalar" value={enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />
         <Row icon={Clock} label="Vaqt mintaqasi" value={timezoneName(user.timezone)} onClick={() => setOpen('timezone')} />
       </Group>
 
@@ -131,21 +127,21 @@ export default function SettingsPage({ query }: { query: string }) {
           <p className="mt-4 text-[20px] font-bold tracking-[0.16em]">HABIT</p>
           <p className="mt-1 text-[15px] text-sub">Har kuni yaxshiroq.</p>
           <p className="mt-5 text-[15px] leading-relaxed text-sub">
-            {BACKEND ? 'Odatlar, maqsadlar' : 'Odatlar, maqsadlar, moliya'} va shaxsiy intizom uchun sodda ilova. {BACKEND ? 'Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.' : 'Internetsiz ishlaydi, ma’lumotlaringiz qurilmangizdan chiqmaydi.'}
+            {BACKEND ? 'Odatlar, maqsadlar' : 'Odatlar, maqsadlar, moliya'} va shaxsiy intizom uchun sodda ilova. {BACKEND ? 'Ma’lumotlaringiz faqat sizning hisobingizda saqlanadi.' : 'Internetsiz ishlaydi, ma’lumotlaringiz qurilmangizda turadi. Bildirishnoma yoqilsa, faqat eslatmalar nomi va vaqti serverga yuboriladi.'}
           </p>
           <p className="mt-5 text-[13px] text-sub">Versiya {version}</p>
         </div>
       </Sheet>
       <Suspense>
         <Lazily when={notifications}>
-          {BACKEND ? <NotificationSheet
+          <NotificationSheet
             open={notifications}
             onClose={() => navigate('/sozlamalar')}
             onInstall={() => {
               navigate('/sozlamalar');
               setOpen('install');
             }}
-          /> : <CalendarSheet open={notifications} onClose={() => navigate('/sozlamalar')} />}
+          />
         </Lazily>
         <Lazily when={open === 'install'}>
           <InstallGuide open={open === 'install'} onClose={close} />

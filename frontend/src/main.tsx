@@ -4,6 +4,7 @@ import { App } from './App';
 import { applyTheme } from './hooks/useTheme';
 import { BACKEND } from './services/config';
 import { refreshPushStatus, resendSubscription } from './services/push';
+import { watchReminders } from './services/reminders';
 import { setupPwa } from './services/pwa';
 import { boot, useStore } from './services/store';
 import './styles/index.css';
@@ -11,6 +12,7 @@ import { useEffect } from 'react';
 
 applyTheme();
 setupPwa();
+if (!BACKEND) watchReminders();
 boot();
 
 /** Keeps the push state fresh: the user may change the permission in iOS settings at any time. */
@@ -30,7 +32,7 @@ function PushWatcher() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {BACKEND && <PushWatcher />}
+    <PushWatcher />
     <App />
   </StrictMode>,
 );

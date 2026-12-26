@@ -16,12 +16,15 @@ export class ApiError extends Error {
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   let text: string;
+  const payload = body === undefined ? undefined : JSON.stringify(body);
   try {
     res = await fetch('/api' + path, {
       method,
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Habit-Client': 'web' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: payload,
+      // lets the request finish when the app is closed right after a tap (browsers allow 64 KB)
+      keepalive: !!payload && payload.length < 20_000,
       signal: AbortSignal.timeout(30_000),
     });
     text = await res.text();

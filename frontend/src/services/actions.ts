@@ -1,4 +1,4 @@
-import type { DateKey, Goal, GoalTask, Habit, NotificationSettings, Saving, Snapshot, Transaction, User } from '../types';
+import type { CustomReminder, DateKey, Goal, GoalTask, Habit, NotificationSettings, Saving, Snapshot, Transaction, User } from '../types';
 import { EMPTY_FINANCE } from '../utils/finance';
 import { nowIn } from '../utils/date';
 import { normalizeGoal } from '../utils/goals';
@@ -112,6 +112,11 @@ export function deleteSaving(id: string) {
   mutate({ finance: { ...finance, savings: finance.savings.filter((s) => s.id !== id) } });
 }
 
+// ---------- own reminders (local version only) ----------
+
+export const saveReminder = (r: CustomReminder) => mutate({ reminders: put(data().reminders, r) });
+export const deleteReminder = (id: string) => mutate({ reminders: data().reminders.filter((r) => r.id !== id) });
+
 // ---------- settings ----------
 
 export function saveNotifications(patch: Partial<NotificationSettings>) {
@@ -130,7 +135,7 @@ export async function saveProfile(patch: Partial<User> & { password?: string }) 
 
 /** Built from the local copy, so it also works offline and includes unsent changes. */
 export function buildBackup() {
-  const { habits, completions, goals, finance, notifications } = data();
+  const { habits, completions, goals, finance, reminders, notifications } = data();
   return {
     app: 'HABIT',
     version: 1,
@@ -138,7 +143,7 @@ export function buildBackup() {
     habits,
     completions: Object.entries(completions).flatMap(([id, days]) => Object.entries(days).map(([d, m]) => [id, d, ...m])),
     goals,
-    ...(!BACKEND && { finance }),
+    ...(!BACKEND && { finance, reminders }),
     notifications,
   };
 }
@@ -151,7 +156,7 @@ export async function importBackup(backup: unknown) {
 }
 
 export async function resetData() {
-  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [], finance: EMPTY_FINANCE });
+  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [], finance: EMPTY_FINANCE, reminders: [] });
   await api('DELETE', '/data');
   await discardPending();
   await synchronize(true);

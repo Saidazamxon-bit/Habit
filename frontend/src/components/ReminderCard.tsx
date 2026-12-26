@@ -16,8 +16,8 @@ export function Reminder({ title, text, enabled, time, days, onEnabled, onTime, 
   return (
     <div className="card px-4">
       <div className="flex min-h-16 items-center justify-between gap-4">
-        <div>
-          <p className="text-[15px] font-medium">{title}</p>
+        <div className="min-w-0">
+          <p className="text-[15px] font-medium break-words">{title}</p>
           <p className="text-[13px] text-sub">{text}</p>
         </div>
         <Switch label={title} checked={enabled} onChange={onEnabled} />

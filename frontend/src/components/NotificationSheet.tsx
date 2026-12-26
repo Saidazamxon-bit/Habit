@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { saveNotifications } from '../services/actions';
-import { api, ApiError } from '../services/api';
+import { saveHabit, saveNotifications } from '../services/actions';
+import { api } from '../services/api';
+import { BACKEND } from '../services/config';
 import { disablePush, enablePush, isIOS, usePushStatus } from '../services/push';
+import { sendReminders, testReminder, useReminderSync } from '../services/reminders';
 import { useData } from '../services/store';
 import { toast } from '../services/toast';
+import { OwnReminders } from './OwnReminders';
 import { Reminder } from './ReminderCard';
 import { Sheet } from './Sheet';
 import { Button, Switch } from './ui';
@@ -26,9 +29,11 @@ function Body({ onInstall }: { onInstall: () => void }) {
   const s = useData((d) => d.notifications);
   const habits = useData((d) => d.habits);
   const status = usePushStatus();
+  const sync = useReminderSync();
   const [busy, setBusy] = useState(false);
   const on = status === 'on' && s.enabled;
-  const withReminder = habits.filter((h) => h.is_active && h.reminder_enabled).length;
+  const active = habits.filter((h) => h.is_active);
+  const withReminder = active.filter((h) => h.reminder_enabled).length;
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -47,6 +52,7 @@ function Body({ onInstall }: { onInstall: () => void }) {
         await disablePush();
       } else if (await enablePush()) {
         saveNotifications({ enabled: true });
+        if (!BACKEND) await sendReminders();
         toast('Bildirishnomalar yoqildi');
       } else {
         toast('Bildirishnomalarga ruxsat berilmadi.', 'error');
@@ -81,14 +87,31 @@ function Body({ onInstall }: { onInstall: () => void }) {
           <div className="flex min-h-16 items-center justify-between gap-4">
             <div>
               <p className="text-[16px] font-medium">Bildirishnomalar</p>
-              <p className="text-[13px] text-sub">{on ? 'Bu qurilmada yoqilgan' : s.enabled ? 'Bu qurilmada yoqilmagan' : 'O‘chirilgan'}</p>
+              <p className="text-[13px] text-sub">{on && !BACKEND && sync !== 'saved' ? (sync === 'saving' ? 'Saqlanmoqda…' : 'Internet kutilmoqda: o‘zgarishlar hali yuborilmadi') : on ? 'Bu qurilmada yoqilgan' : s.enabled ? 'Bu qurilmada yoqilmagan' : 'O‘chirilgan'}</p>
             </div>
             <Switch label="Bildirishnomalar" checked={on} disabled={busy} onChange={toggle} />
           </div>
         </div>
       )}
 
+      {on && (
+        <Button
+          variant="secondary"
+          busy={busy}
+          onClick={() =>
+            run(async () => {
+              await (BACKEND ? api('POST', '/push/test') : testReminder());
+              toast('Sinov bildirishnomasi yuborildi');
+            })
+          }
+        >
+          Sinab ko‘rish
+        </Button>
+      )}
+
       <fieldset disabled={!on} className={`space-y-4 transition-opacity ${on ? '' : 'opacity-45'}`}>
+        {!BACKEND && <OwnReminders />}
+        {!BACKEND && <h3 className="px-1 pt-1 text-[13px] font-medium text-sub">Kunlik va odatlar</h3>}
         <Reminder
           title="Ertalabki eslatma"
           text="Kunni reja bilan boshlang"
@@ -103,11 +126,26 @@ function Body({ onInstall }: { onInstall: () => void }) {
           <div>
             <p className="text-[15px] font-medium">Odat eslatmalari</p>
             <p className="text-[13px] text-sub">
-              {withReminder ? `${withReminder} ta odatda eslatma bor.` : 'Hozircha hech bir odatda eslatma yo‘q.'} Vaqti har bir odatning o‘zida sozlanadi.
+              {withReminder ? `${withReminder} ta odatda eslatma bor.` : 'Hozircha hech bir odatda eslatma yo‘q.'} {BACKEND ? 'Vaqti har bir odatning o‘zida sozlanadi.' : 'Pastdan keraklisini yoqing.'}
             </p>
           </div>
           <Switch label="Odat eslatmalari" checked={s.habits_enabled} onChange={(habits_enabled) => saveNotifications({ habits_enabled })} />
         </div>
+        {!BACKEND &&
+          s.habits_enabled &&
+          active.map((h) => (
+            <Reminder
+              key={h.id}
+              title={h.title}
+              text="Odat"
+              enabled={h.reminder_enabled}
+              time={h.reminder_time}
+              days={h.reminder_weekdays}
+              onEnabled={(reminder_enabled) => saveHabit({ ...h, reminder_enabled })}
+              onTime={(reminder_time) => saveHabit({ ...h, reminder_time })}
+              onDays={(reminder_weekdays) => saveHabit({ ...h, reminder_weekdays })}
+            />
+          ))}
         <Reminder
           title="Kechki xulosa"
           text="Kun natijasini tekshiring"
@@ -119,24 +157,6 @@ function Body({ onInstall }: { onInstall: () => void }) {
           onDays={(evening_weekdays) => saveNotifications({ evening_weekdays })}
         />
       </fieldset>
-      {on && (
-        <Button
-          variant="secondary"
-          busy={busy}
-          onClick={() =>
-            run(async () => {
-              try {
-                await api('POST', '/push/test');
-                toast('Sinov bildirishnomasi yuborildi');
-              } catch (e) {
-                throw e instanceof ApiError ? e : new Error('Yuborib bo‘lmadi.');
-              }
-            })
-          }
-        >
-          Sinab ko‘rish
-        </Button>
-      )}
     </div>
   );
 }

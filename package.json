@@ -1,0 +1,12 @@
+{
+  "name": "habit-reminders",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test api/_lib/*.test.js" },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "@vercel/queue": "0.12.1",
+    "web-push": "4.0.0"
+  }
+}

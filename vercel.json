@@ -1,9 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "cd frontend && npm ci --no-audit --no-fund",
+  "installCommand": "npm ci --no-audit --no-fund && cd frontend && npm ci --no-audit --no-fund",
   "buildCommand": "cd frontend && npm run build && rm -f dist/.htaccess",
   "outputDirectory": "frontend/dist",
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/queue.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "eslatma"
+        }
+      ]
+    }
+  },
   "rewrites": [
     {
       "source": "/(statistika|maqsadlar|moliya|sozlamalar)",
