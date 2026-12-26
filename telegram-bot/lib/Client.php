@@ -82,7 +82,7 @@ final class Client
         switch ($u['state']) {
             case 'ticket':
                 Bot::state($uid);
-                foreach ((array)cfg('admin_ids') as $a) Tg::raw('copyMessage', ['chat_id' => (int)$a, 'from_chat_id' => $uid, 'message_id' => $m['message_id']]);
+                foreach (admin_ids() as $a) Tg::raw('copyMessage', ['chat_id' => (int)$a, 'from_chat_id' => $uid, 'message_id' => $m['message_id']]);
                 Tg::admins("📞 <b>Yangi murojaat</b>\n\n👤 " . e($u['name']) . ($u['username'] ? ' @' . e($u['username']) : '') . " (<code>$uid</code>)", Tg::inline([[Tg::btn('✍️ Javob berish', "a:write:$uid", 'success'), Tg::btn('👤 Mijoz', "a:user:$uid")]]));
                 Tg::send($uid, '✅ Murojaatingiz yuborildi. Javobni shu yerda olasiz.'); return;
             case 'promo': Bot::state($uid); Tg::send($uid, Shop::promo($uid, $text)); return;
@@ -105,7 +105,7 @@ final class Client
                 $p = DB::row("SELECT * FROM payments WHERE id=? AND user_id=? AND status='draft'", [$d['pid'], $uid]);
                 Bot::state($uid);
                 if (!$p || !DB::run("UPDATE payments SET status='pending' WHERE id=? AND status='draft'", [$p['id']])) return;
-                foreach ((array)cfg('admin_ids') as $a) Tg::raw('copyMessage', ['chat_id' => (int)$a, 'from_chat_id' => $uid, 'message_id' => $m['message_id']]);
+                foreach (admin_ids() as $a) Tg::raw('copyMessage', ['chat_id' => (int)$a, 'from_chat_id' => $uid, 'message_id' => $m['message_id']]);
                 [$t, $k] = Admin::payCard((int)$p['id']); Tg::admins($t, $k);
                 Tg::send($uid, "✅ Chek qabul qilindi. Admin tasdiqlagach, balansingiz to'ldiriladi."); return;
         }

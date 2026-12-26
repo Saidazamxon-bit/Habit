@@ -55,6 +55,10 @@ final class DB
         self::$settings = [];
     }
 
+    private const VERSION = '3';
+    /** Fayllar yangilangan bo'lsa, bazani o'zi yangilaydi. */
+    public static function upgrade(): void { if (self::get('schema') !== self::VERSION) self::migrate(); }
+
     public static function migrate(): void
     {
         $id = self::lite() ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT NOT NULL AUTO_INCREMENT PRIMARY KEY';
@@ -91,7 +95,9 @@ final class DB
             'text_rules' => "📖 <b>Qoidalar</b>\n\n1️⃣ Buyurtmadan oldin ma'lumotni tekshiring.\n2️⃣ Xizmat bajarilmasa, pul balansga qaytariladi.",
         ] as $k => $v) self::insert('settings', ['k' => $k, 'v' => $v], true);
 
-        if (!self::val('SELECT COUNT(*) FROM categories')) {
+        $first = self::get('schema') === '';
+        self::set('schema', self::VERSION);
+        if ($first && !self::val('SELECT COUNT(*) FROM categories')) {
             // Namuna: narxni admin kiritib yoqadi, shu sabab xizmatlar o'chiq turadi.
             $p = self::insert('categories', ['title' => '💎 Telegram Premium', 'sort' => 1]);
             foreach ([3, 6, 12] as $i => $m) self::insert('services', ['category_id' => $p, 'title' => "💎 Premium $m oy", 'target' => 'user', 'fulfil' => 'premium', 'ref' => (string)$m, 'sort' => $i]);

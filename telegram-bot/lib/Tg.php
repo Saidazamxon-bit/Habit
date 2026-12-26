@@ -11,7 +11,7 @@ final class Tg
     {
         if (self::$mock) return (self::$mock)($method, $p);
         for ($try = 0; ; $try++) {
-            $ch = curl_init('https://api.telegram.org/bot' . cfg('token') . '/' . $method);
+            $ch = curl_init((defined('TG_API') ? TG_API : 'https://api.telegram.org') . '/bot' . cfg('token') . '/' . $method);
             curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 25,
                 CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_POSTFIELDS => json_encode($p ?: new stdClass, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)]);
             $r = curl_exec($ch); $err = curl_error($ch); curl_close($ch);
@@ -61,7 +61,7 @@ final class Tg
     }
     public static function admins(string $text, ?array $kb = null): void
     {
-        foreach ((array)cfg('admin_ids') as $a) self::send((int)$a, $text, $kb);
+        foreach (admin_ids() as $a) self::send((int)$a, $text, $kb);
     }
     public static function btn(string $text, string $data, string $style = ''): array
     {

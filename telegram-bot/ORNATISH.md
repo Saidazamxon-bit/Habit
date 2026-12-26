@@ -1,15 +1,13 @@
 # Botni o'rnatish
 
-Kerak: PHP 8.0+ (curl, mbstring, pdo_mysql), MySQL/MariaDB, HTTPS sayt.
+1. `bot.zip` ni hostingning `public_html` papkasiga yuklang va shu yerda oching (Extract). `bot` papkasi paydo bo'ladi.
+2. Brauzerda `https://saytingiz.uz/bot/` ni oching.
+3. @BotFather bergan **tokenni** kiriting va «O'rnatish»ni bosing.
+4. «Admin bo'lish» tugmasini bosib, botda **Start** bosing. Tamom.
 
-1. **Fayllarni** hostingga yuklang, masalan `public_html/bot/`.
-2. Hosting panelida **MySQL baza** yarating.
-3. `config.sample.php` nusxasini **`config.php`** deb saqlang: token, admin ID va baza ma'lumotlarini yozing.
-4. Brauzerda `https://saytingiz.uz/bot/install.php` ni oching. «TAYYOR» chiqqach, **`install.php` ni o'chiring**.
-5. **Cron** (har daqiqada): `* * * * * php /to'liq/yo'l/bot/cron.php`. API buyurtmalari holati va ommaviy xabar shu orqali ishlaydi.
-6. Botga `/start` yuboring, «⚙️ Admin panel» tugmasini bosing.
+Kerak: PHP 8.0+, https sayt. Yetishmagan narsa bo'lsa, sahifaning o'zi aytadi. MySQL shart emas.
 
-Nginx bo'lsa `.htaccess` ishlamaydi: `lib`, `data`, `tests` papkalari va `config.php` ni tashqaridan yoping.
+**Cron** ixtiyoriy, lekin tavsiya qilinadi: buyrug'i o'rnatish oxirida ko'rsatiladi.
 
 ## Birinchi sozlash
 - **Sozlamalar:** do'kon nomi, matnlar, yordam username, eng kam to'ldirish, Stars kursi.
@@ -41,4 +39,7 @@ Narxlar har soatda API'dan yangilanadi. API'dan yo'qolgan xizmat o'zi o'chadi va
 API aniq rad etsa pul mijozga qaytadi. Javob kelmasa buyurtma «Tekshirilmoqda» bo'ladi va adminga xabar boradi: buyurtma o'tgan bo'lishi mumkin, shu sabab pul o'zi qaytmaydi.
 
 ## Yangilash
-Fayllarni almashtiring (`config.php` va `data` qolsin), `install.php` ni qayta oching, keyin o'chiring.
+Yangi fayllarni eskisining ustiga yuklang. `config.php` va `data` papkasiga tegmang, `install.php` ni yuklamang. Baza o'zi yangilanadi.
+
+## Zaxira nusxa
+`config.php` va `data` papkasini (MySQL bo'lsa bazani ham) vaqti-vaqti bilan yuklab oling.

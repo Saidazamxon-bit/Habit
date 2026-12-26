@@ -18,6 +18,12 @@ final class Bot
         if (!$cb && isset($m['successful_payment'])) { Client::starsPaid($uid, $m['successful_payment']); return; }
 
         $user = self::touch($from, $cb ? '' : $text);
+        if (!$cb && preg_match('~^/start admin_([0-9a-f]{32})$~', $text, $x) && ($code = DB::get('admin_code')) !== '' && hash_equals($code, $x[1])
+            && DB::run("UPDATE settings SET v='' WHERE k='admin_code' AND v=?", [$code])) { // havola bir martalik
+            DB::set('admins', implode(',', array_filter([DB::get('admins'), $uid])));
+            Tg::send($uid, "✅ Siz endi adminsiz!\n\nPastdagi «⚙️ Admin panel» tugmasini bosing.", Client::menu($uid));
+            return;
+        }
         if ($user['banned'] && !is_admin($uid)) { if ($cb) Tg::answer($cb['id'], '⛔️ Siz bloklangansiz', true); else Tg::send($uid, '⛔️ Siz bloklangansiz.'); return; }
 
         if (is_admin($uid)) {

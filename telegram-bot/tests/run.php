@@ -153,6 +153,10 @@ cb(1, 'a:emojiadd'); msg(1, 'a 🦄', ['entities' => [['type' => 'custom_emoji',
 cb(1, 'a:emojitog'); msg(3, '/start'); ok('o\'chirilsa oddiy', !str_contains(json_encode(last()), 'emoji'));
 ok('entities→HTML', Tg::html(['text' => '🔥 a<b', 'entities' => [['type' => 'bold', 'offset' => 0, 'length' => 6], ['type' => 'italic', 'offset' => 0, 'length' => 6], ['type' => 'code', 'offset' => 3, 'length' => 1]]]) === '<b><i>🔥 <code>a</code>&lt;b</i></b>');
 
+// O'rnatishdagi admin havolasi
+DB::set('admin_code', str_repeat('a', 32)); msg(3, '/start admin_' . str_repeat('b', 32)); ok('xato kod', !is_admin(3));
+msg(3, '/start admin_' . str_repeat('a', 32)); msg(2, '/start admin_' . str_repeat('a', 32)); ok('havola bir martalik', is_admin(3) && !is_admin(2)); DB::set('admins', '');
+
 // Kanal, blok, ommaviy xabar, takroriy update
 DB::insert('channels', ['chat_id' => '-1001', 'title' => 'K', 'url' => 'https://t.me/k']); msg(2, '/start'); ok('obuna so\'raladi', str_contains(last()['text'], 'obuna'));
 DB::run('DELETE FROM channels'); cb(1, 'a:ban:2'); msg(2, '/start'); ok('blok', str_contains(last()['text'], 'bloklangan')); cb(1, 'a:ban:2');
