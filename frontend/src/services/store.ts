@@ -60,6 +60,26 @@ const USER_KEY = 'habit.user';
 let userId: number | null = null;
 const cacheKey = () => `data:${userId}`;
 
+/** Being written right now. A page that closes in this moment would cancel the write. */
+let unsaved: Data | null = null;
+const RESCUE = 'habit-unsaved';
+/** localStorage is written at once, so it can carry the last change over to the next start. */
+function rescue() {
+  if (!unsaved) return;
+  try {
+    localStorage.setItem(RESCUE, JSON.stringify(unsaved));
+  } catch {
+    /* too large: the normal write usually still succeeds */
+  }
+}
+function rescued(): Data | null {
+  try {
+    return JSON.parse(localStorage.getItem(RESCUE) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 let saveTimer: number | undefined;
 function saveCache() {
   clearTimeout(saveTimer);
@@ -69,8 +89,14 @@ function flushCache() {
   clearTimeout(saveTimer);
   saveTimer = undefined;
   if (userId === null || !state.data) return;
-  kvSet(cacheKey(), state.data).then(
-    () => otherTabs?.postMessage('saved'),
+  const data = state.data;
+  unsaved = data;
+  kvSet(cacheKey(), data).then(
+    () => {
+      if (unsaved === data) unsaved = null;
+      if (!BACKEND) localStorage.removeItem(RESCUE);
+      otherTabs?.postMessage('saved');
+    },
     () => {
       // With a server this is only a cache; on its own it is the user's only copy.
       if (!BACKEND) toast('Qurilma xotirasiga saqlab bo‘lmadi. Bo‘sh joyni tekshiring.', 'error');
@@ -101,9 +127,11 @@ function emptyData(): Data {
 
 async function openLocal() {
   try {
-    const saved = await kvGet<Data>(`data:${LOCAL_ID}`);
+    const last = rescued(); // removed by the next successful write, so it is never older than the saved copy
+    const saved = last ?? (await kvGet<Data>(`data:${LOCAL_ID}`));
     userId = LOCAL_ID;
     setState({ phase: 'ready', data: { ...emptyData(), ...saved }, loadError: null });
+    if (last) flushCache();
   } catch {
     // Never start empty after a failed read: the next save would overwrite the real data.
     setState({ phase: 'ready', data: null, loadError: 'Qurilma xotirasini o‘qib bo‘lmadi. Ilovani yopib, qayta oching.' });
@@ -115,7 +143,7 @@ function bootLocal() {
   // Ask the browser not to clear the data when the phone runs low on space.
   void navigator.storage?.persist?.().catch(() => {});
   otherTabs?.addEventListener('message', () => void openLocal());
-  window.addEventListener('pagehide', flushCache);
+  window.addEventListener('pagehide', rescue);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && saveTimer !== undefined) flushCache();
   });
