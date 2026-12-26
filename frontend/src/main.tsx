@@ -5,6 +5,7 @@ import { applyTheme } from './hooks/useTheme';
 import { BACKEND } from './services/config';
 import { refreshPushStatus, resendSubscription } from './services/push';
 import { watchReminders } from './services/reminders';
+import { watchPrayerTimes } from './services/prayer';
 import { setupPwa } from './services/pwa';
 import { boot, useStore } from './services/store';
 import './styles/index.css';
@@ -12,7 +13,10 @@ import { useEffect } from 'react';
 
 applyTheme();
 setupPwa();
-if (!BACKEND) watchReminders();
+if (!BACKEND) {
+  watchReminders();
+  watchPrayerTimes();
+}
 boot();
 
 /** Keeps the push state fresh: the user may change the permission in iOS settings at any time. */

@@ -1,4 +1,4 @@
-import type { CustomReminder, DateKey, Goal, GoalTask, Habit, NotificationSettings, Saving, Snapshot, Transaction, User } from '../types';
+import type { CustomReminder, DateKey, Goal, GoalTask, Habit, NotificationSettings, PrayerId, Prayers, Saving, Snapshot, Transaction, User } from '../types';
 import { EMPTY_FINANCE } from '../utils/finance';
 import { nowIn } from '../utils/date';
 import { normalizeGoal } from '../utils/goals';
@@ -117,6 +117,15 @@ export function deleteSaving(id: string) {
 export const saveReminder = (r: CustomReminder) => mutate({ reminders: put(data().reminders, r) });
 export const deleteReminder = (id: string) => mutate({ reminders: data().reminders.filter((r) => r.id !== id) });
 
+// ---------- prayers (local version only) ----------
+
+export const savePrayers = (patch: Partial<Prayers>) => mutate({ prayers: { ...data().prayers, ...patch } });
+export function togglePrayer(date: DateKey, id: PrayerId) {
+  const { [date]: day = [], ...rest } = data().prayers.marks;
+  const next = day.includes(id) ? day.filter((x) => x !== id) : [...day, id];
+  savePrayers({ marks: next.length ? { ...rest, [date]: next } : rest });
+}
+
 // ---------- settings ----------
 
 export function saveNotifications(patch: Partial<NotificationSettings>) {
@@ -135,7 +144,7 @@ export async function saveProfile(patch: Partial<User> & { password?: string }) 
 
 /** Built from the local copy, so it also works offline and includes unsent changes. */
 export function buildBackup() {
-  const { habits, completions, goals, finance, reminders, notifications } = data();
+  const { habits, completions, goals, finance, reminders, prayers, notifications } = data();
   return {
     app: 'HABIT',
     version: 1,
@@ -143,7 +152,7 @@ export function buildBackup() {
     habits,
     completions: Object.entries(completions).flatMap(([id, days]) => Object.entries(days).map(([d, m]) => [id, d, ...m])),
     goals,
-    ...(!BACKEND && { finance, reminders }),
+    ...(!BACKEND && { finance, reminders, prayers }),
     notifications,
   };
 }
@@ -156,7 +165,7 @@ export async function importBackup(backup: unknown) {
 }
 
 export async function resetData() {
-  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [], finance: EMPTY_FINANCE, reminders: [] });
+  if (!BACKEND) return replaceLocal({ habits: [], completions: {}, goals: [], finance: EMPTY_FINANCE, reminders: [], prayers: { ...data().prayers, marks: {} } });
   await api('DELETE', '/data');
   await discardPending();
   await synchronize(true);

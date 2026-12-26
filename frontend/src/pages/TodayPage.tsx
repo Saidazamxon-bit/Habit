@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { BrandMark } from '../components/Brand';
 import { HabitBadge, HabitCard } from '../components/HabitCard';
 import { InstallCard } from '../components/InstallCard';
+import { PrayerCard } from '../components/PrayerCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { EmptyState, IconButton } from '../components/ui';
 import { WeekStrip } from '../components/WeekStrip';
@@ -104,6 +105,8 @@ export default function TodayPage() {
           </section>
         </>
       )}
+
+      {!BACKEND && <PrayerCard date={selected} today={today} />}
 
       <section className="mt-7">
         <div className="mb-3 flex min-h-11 items-center justify-between">

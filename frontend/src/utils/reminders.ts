@@ -8,6 +8,7 @@ export interface Reminder {
   time: string;
   days: Weekday[];
   start: DateKey;
+  end?: DateKey;
   url: string;
 }
 

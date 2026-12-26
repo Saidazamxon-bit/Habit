@@ -1,6 +1,7 @@
-import type { Completions, CustomReminder, DateKey, Finance, Goal, GoalCategory, Habit, PastSchedule, TransactionType } from '../types';
+import type { Completions, CustomReminder, DateKey, Finance, Goal, GoalCategory, Habit, PastSchedule, PrayerId, Prayers, TransactionType } from '../types';
 import { ALL_DAYS } from './date';
 import { MAX_AMOUNT, TX_CATEGORIES } from './finance';
+import { PRAYERS } from './prayer';
 import { CATEGORIES, normalizeGoal } from './goals';
 
 /*
@@ -15,6 +16,7 @@ export interface BackupData {
   /** missing in files made before this section existed; the current records are then kept */
   finance?: Finance;
   reminders?: CustomReminder[];
+  prayers?: Prayers;
 }
 
 class BadBackup extends Error {}
@@ -125,6 +127,14 @@ function reminder(v: unknown): CustomReminder {
   return { id: text(r.id, 64, true), title: text(r.title, 80, true), time: TIME.test(String(r.time)) ? String(r.time) : bad(), days: weekdays(r.days), enabled: flag(r.enabled, true) };
 }
 
+function prayers(v: unknown): Prayers {
+  const p = row(v);
+  const ids = PRAYERS.map((x) => x.id);
+  const days = Object.entries(row(p.marks));
+  if (days.length > 40_000) bad();
+  return { show: flag(p.show, true), notify: flag(p.notify, false), marks: Object.fromEntries(days.map(([d, list]) => [date(d), [...new Set(rows(list, 5).map((x) => oneOf<PrayerId>(x, ids)))]])) };
+}
+
 export function parseBackup(input: unknown): BackupData {
   const b = row(input);
   if (b.app !== 'HABIT' || b.version !== 1) bad();
@@ -137,5 +147,5 @@ export function parseBackup(input: unknown): BackupData {
     const [id, day, count, target] = Array.isArray(c) ? c : bad();
     if (ids.has(id)) (completions[id] ??= {})[date(day)] = [int(count, 1, 100), int(target, 1, 100)];
   }
-  return { habits, completions, goals, ...(b.finance !== undefined && { finance: finance(b.finance) }), ...(b.reminders !== undefined && { reminders: unique(rows(b.reminders, 50).map(reminder)) }) };
+  return { habits, completions, goals, ...(b.finance !== undefined && { finance: finance(b.finance) }), ...(b.reminders !== undefined && { reminders: unique(rows(b.reminders, 50).map(reminder)) }), ...(b.prayers !== undefined && { prayers: prayers(b.prayers) }) };
 }

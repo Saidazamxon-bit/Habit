@@ -13,7 +13,7 @@ Odatlar, maqsadlar va shaxsiy intizom uchun iPhone’ga mo‘ljallangan PWA. Int
 
 ## Ikki xil build
 
-- **Lokal (standart, Vercel’dagi):** hisob yo‘q, hamma narsa qurilmaning IndexedDB xotirasida, internetsiz ishlaydi. Faqat eslatmalar (nomi, vaqti, kunlari) `/api` dagi kichik push serverga yuboriladi: Vercel Functions + Queues (vaqtida yuborish) + Blob (har bir telefon uchun bitta fayl). Kerakli muhit o‘zgaruvchilari: `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `BLOB_READ_WRITE_TOKEN`; test: `npm test`. Moliya bo‘limi (balans, kirim-chiqim, jamg‘armalar) faqat shu versiyada. `cd frontend && npm run build`
+- **Lokal (standart, Vercel’dagi):** hisob yo‘q, hamma narsa qurilmaning IndexedDB xotirasida, internetsiz ishlaydi. Faqat eslatmalar (nomi, vaqti, kunlari) `/api` dagi kichik push serverga yuboriladi: Vercel Functions + Queues (vaqtida yuborish) + Blob (har bir telefon uchun bitta fayl). Kerakli muhit o‘zgaruvchilari: `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `BLOB_READ_WRITE_TOKEN`; test: `npm test`. Moliya bo‘limi (balans, kirim-chiqim, jamg‘armalar) va Namoz bo‘limi faqat shu versiyada. Namoz vaqtlarini (Andijon) telefon AlAdhan ochiq API’sidan o‘zi oladi va joriy hamda keyingi oyni saqlab qo‘yadi (`src/services/prayer.ts`). `cd frontend && npm run build`
 - **Server bilan:** `VITE_BACKEND=true` — hisob, sinxronlash va push eslatmalar (PHP + MySQL). Quyidagi bo‘limlar shu versiya haqida.
 
 ## Ishlab chiqish

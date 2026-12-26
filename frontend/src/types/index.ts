@@ -118,6 +118,16 @@ export interface CustomReminder {
   enabled: boolean;
 }
 
+export type PrayerId = 'bomdod' | 'peshin' | 'asr' | 'shom' | 'xufton';
+/** Local version only. */
+export interface Prayers {
+  /** the section on the first page */
+  show: boolean;
+  notify: boolean;
+  /** what was prayed on each day */
+  marks: Record<DateKey, PrayerId[]>;
+}
+
 export interface Snapshot {
   user: User;
   habits: Habit[];

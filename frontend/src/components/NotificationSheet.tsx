@@ -6,6 +6,7 @@ import { disablePush, enablePush, isIOS, usePushStatus } from '../services/push'
 import { sendReminders, testReminder, useReminderSync } from '../services/reminders';
 import { useData } from '../services/store';
 import { toast } from '../services/toast';
+import { PrayerNotify } from './PrayerSheet';
 import { OwnReminders } from './OwnReminders';
 import { Reminder } from './ReminderCard';
 import { Sheet } from './Sheet';
@@ -111,6 +112,7 @@ function Body({ onInstall }: { onInstall: () => void }) {
 
       <fieldset disabled={!on} className={`space-y-4 transition-opacity ${on ? '' : 'opacity-45'}`}>
         {!BACKEND && <OwnReminders />}
+        {!BACKEND && <PrayerNotify />}
         {!BACKEND && <h3 className="px-1 pt-1 text-[13px] font-medium text-sub">Kunlik va odatlar</h3>}
         <Reminder
           title="Ertalabki eslatma"

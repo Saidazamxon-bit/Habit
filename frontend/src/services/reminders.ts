@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { remindersOf } from '../utils/reminders';
+import { prayerReminders } from '../utils/prayer';
+import { currentDate } from './actions';
+import { onPrayerTimes, prayerDays } from './prayer';
 import { api, ApiError } from './api';
 import { currentSubscription } from './push';
 import { getState, subscribe as onData } from './store';
@@ -44,7 +47,7 @@ async function wanted(): Promise<string | null> {
   if (!data?.notifications.enabled || !('Notification' in window) || Notification.permission !== 'granted') return null;
   const subscription = await currentSubscription();
   if (!subscription) return null;
-  return JSON.stringify({ subscription, timezone: data.user.timezone, reminders: remindersOf(data.habits, data.notifications, data.reminders) });
+  return JSON.stringify({ subscription, timezone: data.user.timezone, reminders: [...remindersOf(data.habits, data.notifications, data.reminders), ...(data.prayers.notify ? prayerReminders(prayerDays(), currentDate(), data.user.timezone) : [])] });
 }
 
 let running: Promise<void> | null = null;
@@ -105,13 +108,14 @@ export function watchReminders() {
   let timer: number | undefined;
   onData(() => {
     const d = getState().data;
-    const now = [d?.habits, d?.notifications, d?.reminders, d?.user];
+    const now = [d?.habits, d?.notifications, d?.reminders, d?.prayers.notify, d?.user];
     if (now.every((v, i) => v === seen[i])) return;
     seen = now;
     // The time wheel reports every step it passes.
     clearTimeout(timer);
     timer = window.setTimeout(quietly, 1200);
   });
+  onPrayerTimes(quietly);
   window.addEventListener('online', quietly);
   document.addEventListener('visibilitychange', () => {
     // Leaving right after a change: send now, the timer would be frozen together with the app.

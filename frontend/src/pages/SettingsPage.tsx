@@ -1,15 +1,15 @@
-import { Bell, Clock, CloudOff, Download, Info, KeyRound, LogOut, RefreshCw, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
+import { Bell, Clock, CloudOff, Download, Info, KeyRound, LogOut, MoonStar, RefreshCw, RotateCcw, Smartphone, Upload, UserRound } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { BrandMark } from '../components/Brand';
 import { ConfirmSheet } from '../components/ConfirmSheet';
 import { PasswordSheet, ProfileSheet, TimezoneSheet } from '../components/ProfileSheets';
 import { Sheet } from '../components/Sheet';
-import { Group, PageHeader, Row, Segmented } from '../components/ui';
+import { Group, PageHeader, Row, Segmented, Switch } from '../components/ui';
 import { navigate } from '../hooks/useRoute';
 import { setTheme, useTheme, type Theme } from '../hooks/useTheme';
 import { useToday } from '../hooks/useToday';
 import { BACKEND } from '../services/config';
-import { buildBackup, importBackup, logout, resetData } from '../services/actions';
+import { buildBackup, importBackup, logout, resetData, savePrayers } from '../services/actions';
 import { isStandalone, subscriptionEndpoint, usePushStatus } from '../services/push';
 import { useOfflineReady } from '../services/pwa';
 import { synchronize, useData, useStore } from '../services/store';
@@ -26,6 +26,7 @@ type Open = 'profile' | 'password' | 'timezone' | 'install' | 'import' | 'reset'
 export default function SettingsPage({ query }: { query: string }) {
   const user = useData((d) => d.user);
   const enabled = useData((d) => d.notifications.enabled);
+  const prayers = useData((d) => d.prayers);
   const push = usePushStatus();
   const offlineReady = useOfflineReady();
   const theme = useTheme();
@@ -71,6 +72,16 @@ export default function SettingsPage({ query }: { query: string }) {
         <Row icon={Bell} label="Eslatmalar" value={enabled && push === 'on' ? 'Yoqilgan' : 'O‘chirilgan'} onClick={() => navigate('/sozlamalar?ochish=bildirishnomalar')} />
         <Row icon={Clock} label="Vaqt mintaqasi" value={timezoneName(user.timezone)} onClick={() => setOpen('timezone')} />
       </Group>
+
+      {!BACKEND && (
+        <Group title="Bo‘limlar">
+          <div className="flex min-h-14 items-center gap-3 px-4">
+            <MoonStar className="size-5 shrink-0 text-accent-soft" aria-hidden />
+            <span className="flex-1 text-[15px]">Bosh sahifada namoz</span>
+            <Switch label="Bosh sahifada namoz" checked={prayers.show} onChange={(show) => savePrayers(show ? { show } : { show, notify: false })} />
+          </div>
+        </Group>
+      )}
 
       <Group title="Tashqi ko‘rinish">
         <div className="p-3">

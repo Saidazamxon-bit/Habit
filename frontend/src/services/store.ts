@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import type { Completions, CustomReminder, Finance, Goal, Habit, NotificationSettings, Snapshot, User } from '../types';
+import type { Completions, CustomReminder, Finance, Goal, Habit, NotificationSettings, Prayers, Snapshot, User } from '../types';
 import { EMPTY_FINANCE } from '../utils/finance';
+import { NO_PRAYERS } from '../utils/prayer';
 import { api, ApiError } from './api';
 import { kvDelete, kvGet, kvSet, outboxAdd, outboxDelete, outboxList, type QueuedOp } from './db';
 import { BACKEND } from './config';
@@ -23,6 +24,8 @@ export interface Data {
   finance: Finance;
   /** local version only */
   reminders: CustomReminder[];
+  /** local version only */
+  prayers: Prayers;
   notifications: NotificationSettings;
 }
 
@@ -117,6 +120,7 @@ function emptyData(): Data {
     goals: [],
     finance: EMPTY_FINANCE,
     reminders: [],
+    prayers: NO_PRAYERS,
     notifications: {
       enabled: false, habits_enabled: true,
       morning_enabled: true, morning_time: '08:00', morning_weekdays: [1, 2, 3, 4, 5, 6, 7],
@@ -158,7 +162,7 @@ export function replaceLocal(patch: Partial<Data>) {
 function fromSnapshot(s: Snapshot): Data {
   const completions: Completions = {};
   for (const [id, date, count, target] of s.completions) (completions[id] ??= {})[date] = [count, target];
-  return { user: s.user, habits: s.habits, completions, goals: s.goals, finance: EMPTY_FINANCE, reminders: [], notifications: s.notifications };
+  return { user: s.user, habits: s.habits, completions, goals: s.goals, finance: EMPTY_FINANCE, reminders: [], prayers: NO_PRAYERS, notifications: s.notifications };
 }
 
 // ---------- changes ----------

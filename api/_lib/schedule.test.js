@@ -52,7 +52,7 @@ test('refuses foreign hosts and broken values', () => {
     (b) => (b.reminders[0].days = []),
     (b) => (b.reminders[0].start = '2026-13-01'),
     (b) => (b.reminders[0].url = 'https://example.com'),
-    (b) => (b.reminders = Array(301).fill(r())),
+    (b) => (b.reminders = Array(401).fill(r())),
   ];
   for (const change of bad) {
     const b = body();
@@ -60,4 +60,10 @@ test('refuses foreign hosts and broken values', () => {
     assert.throws(() => check(b), Invalid, String(change));
   }
   assert.throws(() => check(null), Invalid);
+});
+
+test('a single-day reminder (a prayer time) rings only on that day', () => {
+  const one = r({ days: [6], start: '2026-12-26', end: '2026-12-26' });
+  assert.equal(iso(nextAt([one], TZ, at('2026-12-26T02:00:00Z'))), '2026-12-26T03:00');
+  assert.equal(nextAt([one], TZ, at('2026-12-26T03:00:00Z')), null);
 });

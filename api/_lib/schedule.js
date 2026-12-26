@@ -1,6 +1,7 @@
 /*
  * When does each reminder ring? Pure functions, no network.
- * A reminder: { id, title, text, time: 'HH:MM', days: [1..7, 1 = Monday], start: 'YYYY-MM-DD', url }
+ * A reminder: { id, title, text, time: 'HH:MM', days: [1..7, 1 = Monday], start: 'YYYY-MM-DD', url },
+ * optionally with a last day `end`
  */
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -31,7 +32,7 @@ const localDay = (ms, tz) => {
   const p = local(ms, tz);
   return Date.UTC(p.year, p.month - 1, p.day);
 };
-const rings = (r, dayMs) => dayMs >= Date.parse(`${r.start}T00:00:00Z`) && r.days.includes(new Date(dayMs).getUTCDay() || 7);
+const rings = (r, dayMs) => dayMs >= Date.parse(`${r.start}T00:00:00Z`) && (!r.end || dayMs <= Date.parse(`${r.end}T00:00:00Z`)) && r.days.includes(new Date(dayMs).getUTCDay() || 7);
 
 function nextOf(r, tz, after) {
   const first = Math.max(localDay(after, tz), Date.parse(`${r.start}T00:00:00Z`));

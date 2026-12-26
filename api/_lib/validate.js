@@ -32,14 +32,16 @@ export function check(body) {
   } catch {
     need(false);
   }
-  need(Array.isArray(body.reminders) && body.reminders.length <= 300);
+  need(Array.isArray(body.reminders) && body.reminders.length <= 400);
   const reminders = body.reminders.map((r) => {
     need(r !== null && typeof r === 'object');
     need(/^([01]\d|2[0-3]):[0-5]\d$/.test(str(r.time, 5)));
     need(Array.isArray(r.days) && r.days.length > 0 && r.days.length <= 7 && r.days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7));
     need(/^\d{4}-\d\d-\d\d$/.test(str(r.start, 10)) && !Number.isNaN(Date.parse(`${r.start}T00:00:00Z`)));
+    const end = r.end === undefined ? {} : { end: str(r.end, 10) };
+    need(!end.end || (/^\d{4}-\d\d-\d\d$/.test(end.end) && !Number.isNaN(Date.parse(`${end.end}T00:00:00Z`))));
     need(/^\/(?!\/)/.test(str(r.url, 200, 1)));
-    return { id: str(r.id, 64, 1), title: str(r.title, 120, 1), text: str(r.text, 200), time: r.time, days: r.days, start: r.start, url: r.url };
+    return { id: str(r.id, 64, 1), title: str(r.title, 120, 1), text: str(r.text, 200), time: r.time, days: r.days, start: r.start, ...end, url: r.url };
   });
   return { subscription, timezone, reminders };
 }
